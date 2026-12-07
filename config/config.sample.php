@@ -73,6 +73,6 @@ return [
         'address'  => 'Normal Road, Baliwasan, Zamboanga City',
         'hours'    => 'Monday to Friday, 8:00 AM to 5:00 PM',
         'phone'    => '(062) 000-0000',
-        'email'    => 'garments@example.com',
+        'email'    => 'wmsugarments@wmsu.edu.ph',
     ],
 ];

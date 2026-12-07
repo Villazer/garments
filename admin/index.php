@@ -4,6 +4,16 @@ require __DIR__ . '/_init.php';
 require_once AUTH_ROOT . '/includes/dashboard.php';
 $user = require_can('dashboard.view');
 $role = $user['role'];
+$welcome_role = [
+    'admin' => 'Administrator',
+    'manager' => 'Garment Shop Manager',
+    'staff' => 'Garment Shop Staff',
+][$role] ?? $user['full_name'];
+$dashboard_label = [
+    'admin' => 'Administrator dashboard',
+    'manager' => 'Manager dashboard',
+    'staff' => 'Staff dashboard',
+][$role] ?? 'Staff dashboard';
 
 $show_orders = can('orders.process', $role);
 $show_stock  = can('inventory.view', $role);
@@ -36,9 +46,16 @@ $order_li = static function (array $o, string $note): string {
 ?>
 <link rel="stylesheet" href="<?= e(asset('css/admin9.css')) ?>">
 
-<section class="s9-card">
-  <p>Signed in as <strong><?= e($user['full_name']) ?></strong> (<?= e($user['username']) ?>) &middot; <?= role_badge($role) ?></p>
-  <p class="s9-muted"><?= e(role_description($role)) ?></p>
+<section class="s9-card s9-welcome">
+  <div>
+    <p class="s9-welcome__eyebrow">WMSU Garment Shop · <?= e($dashboard_label) ?></p>
+    <h2>Welcome, <?= e($welcome_role) ?></h2>
+    <p class="s9-welcome__description"><?= e(role_description($role)) ?></p>
+  </div>
+  <div class="s9-welcome__identity">
+    <span>Signed in as <strong><?= e($user['username']) ?></strong></span>
+    <?= role_badge($role) ?>
+  </div>
 </section>
 
 <div class="s9-tiles">

@@ -35,7 +35,7 @@ $full_title       = ($page_title !== '' ? $page_title . ' | ' : '') . config('ap
 <header class="site-header">
     <div class="container site-header__bar">
         <a class="logo" href="<?= e(url('')) ?>">
-            <span class="logo__mark" aria-hidden="true">WG</span>
+            <img class="logo__mark" src="<?= e(asset('images/wmsu-seal.png')) ?>" alt="Western Mindanao State University seal">
             <span class="logo__text">
                 <span class="logo__name"><?= e(config('app_name')) ?></span>
                 <span class="logo__sub"><?= e(config('shop.school', '')) ?></span>

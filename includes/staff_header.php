@@ -46,7 +46,10 @@ $main_css = (string)config('ui.main_css', 'css/app.css');   // Session 1 stylesh
 
   <header class="sp-topbar">
     <button type="button" class="sp-menu-btn" aria-controls="sp-sidebar" aria-expanded="false">Menu</button>
-    <a class="sp-brand" href="<?= e(url('admin/index.php')) ?>">WMSU Garment Shop <span>Staff panel</span></a>
+    <a class="sp-brand" href="<?= e(url('admin/index.php')) ?>">
+      <img src="<?= e(asset('images/wmsu-seal.png')) ?>" alt="">
+      <span class="sp-brand__text"><strong>WMSU Garment Shop</strong><span>Staff panel</span></span>
+    </a>
     <div class="sp-user">
       <span class="sp-user-name"><?= e($staff_user['full_name']) ?></span>
       <?= role_badge($staff_user['role']) ?>

@@ -12,6 +12,24 @@
     });
   }
 
+  var passwordToggle = document.querySelector('[data-password-toggle]');
+  if (passwordToggle) {
+    var passwordInput = document.getElementById(passwordToggle.getAttribute('aria-controls'));
+    var showIcon = passwordToggle.querySelector('.sp-password-icon--show');
+    var hideIcon = passwordToggle.querySelector('.sp-password-icon--hide');
+    if (passwordInput && showIcon && hideIcon) {
+      passwordToggle.hidden = false;
+      passwordToggle.addEventListener('click', function () {
+        var showPassword = passwordInput.type === 'password';
+        passwordInput.type = showPassword ? 'text' : 'password';
+        passwordToggle.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+        passwordToggle.setAttribute('aria-pressed', showPassword ? 'true' : 'false');
+        showIcon.hidden = showPassword;
+        hideIcon.hidden = !showPassword;
+      });
+    }
+  }
+
   // <button data-confirm="Are you sure?"> asks before submitting its form
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest ? ev.target.closest('[data-confirm]') : null;
