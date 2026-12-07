@@ -67,6 +67,6 @@ require AUTH_ROOT . '/includes/staff_header.php';
       </form>
 
       <p class="sp-login-recovery"><strong>Forgot your password?</strong> Contact your system administrator to reset it.</p>
-      <p class="sp-muted sp-small"><a class="sp-link" href="<?= e(url('index.php')) ?>">Back to the garment shop</a></p>
+      <p class="sp-muted sp-small"><a class="sp-link" href="<?= e(url('index.php')) ?>">← Back to the garment shop</a></p>
     </section>
 <?php require AUTH_ROOT . '/includes/staff_footer.php';

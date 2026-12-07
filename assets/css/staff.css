@@ -66,7 +66,7 @@
 .sp-js .sp-sidebar { display: none; }
 .sp-js .sp-sidebar.is-open { display: block; }
 
-.sp-nav-group { margin: .75rem 0 .25rem; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--sp-muted); }
+.sp-nav-group { margin: .85rem 0 .3rem; padding-left: .55rem; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--sp-muted); }
 .sp-nav-link {
   display: flex; justify-content: space-between; align-items: center;
   padding: .65rem .8rem; border-radius: 9px; color: var(--sp-ink) !important; text-decoration: none;
@@ -160,7 +160,7 @@
   .sp-table-wrap { overflow-x: auto; background: var(--sp-card); border: 1px solid var(--sp-line); border-radius: var(--sp-radius); }
   .sp-table thead { position: static; }
   .sp-table tr { display: table-row; border: 0; border-radius: 0; margin: 0; padding: 0; background: transparent; }
-  .sp-table th, .sp-table td { display: table-cell; padding: .65rem .8rem; text-align: left; border-bottom: 1px solid var(--sp-line); vertical-align: middle; }
+  .sp-table th, .sp-table td { display: table-cell; padding: .7rem .85rem; text-align: left; border-bottom: 1px solid var(--sp-line); vertical-align: middle; }
   .sp-table td::before { content: none; }
   .sp-table th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--sp-muted); background: #f8fafc; }
   .sp-table td.sp-actions { display: table-cell; }

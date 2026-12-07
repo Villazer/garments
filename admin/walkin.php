@@ -104,7 +104,6 @@ require AUTH_ROOT . '/includes/staff_header.php';
 ?>
 <link rel="stylesheet" href="<?= e(asset('css/rentals.css')) ?>">
 <div class="s8-head">
-  <h1>Walk-in order</h1>
   <p class="s8-muted">For a customer at the counter. The slip is issued right away; the customer pays at the cashier and returns with the receipt, unless you record the payment here.</p>
 </div>
 

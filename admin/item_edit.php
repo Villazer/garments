@@ -225,7 +225,7 @@ $locked = !$is_new;
     <label><input type="checkbox" name="is_active" value="1"<?= !empty($form['is_active']) ? ' checked' : '' ?>> Active (shown in the public catalog)</label>
   </div>
   <button class="inv-btn" type="submit"><?= $is_new ? 'Create item' : 'Save details' ?></button>
-  <a class="inv-btn inv-btn-light" href="<?= e(url('admin/items.php')) ?>">Back to items</a>
+  <a class="inv-btn inv-btn-light" href="<?= e(url('admin/items.php')) ?>">←Back to items</a>
 </form>
 
 <?php if (!$is_new):

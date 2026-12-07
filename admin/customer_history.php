@@ -21,12 +21,11 @@ if ($q !== '') {
 }
 
 $page_title = 'Customer history';
-$nav_active = 'history';
+$nav_active = 'customers';
 require AUTH_ROOT . '/includes/staff_header.php';
 ?>
 <link rel="stylesheet" href="<?= e(asset('css/rentals.css')) ?>">
 <div class="s8-head">
-  <h1>Customer history</h1>
   <p class="s8-muted">Past orders and toga rentals for a student, found by student no. (or LRN) or name.</p>
 </div>
 

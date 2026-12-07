@@ -52,7 +52,7 @@ require CATALOG_HEADER;
 echo catalog_asset_tags();
 ?>
 <div class="cat-page">
-  <p class="cat-back"><a class="cat-link" href="<?= e(url('catalog.php', ['category' => (int) $item['category_id']])) ?>">Back to <?= e($item['category_name']) ?></a></p>
+  <p class="cat-back"><a class="cat-link" href="<?= e(url('catalog.php', ['category' => (int) $item['category_id']])) ?>">←Back to <?= e($item['category_name']) ?></a></p>
 
   <div class="cat-detail">
     <div class="cat-gallery">

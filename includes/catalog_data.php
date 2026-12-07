@@ -191,7 +191,7 @@ function catalog_items_sql(array $f): array
 
     $sql = "SELECT i.item_id, i.item_code, i.name, i.item_type, i.reservation_mode,
                    i.max_qty_per_request, i.tracks_stock,
-                   c.name AS category_name, el.name AS level_name,
+                   c.name AS category_name, el.name AS level_name, el.code AS level_code,
                    MIN(v.unit_price) AS min_price, MAX(v.unit_price) AS max_price,
                    COUNT(v.variant_id) AS size_count,
                    SUM(CASE WHEN (v.quantity_on_hand - v.quantity_reserved) > 0 THEN 1 ELSE 0 END) AS sizes_available,
@@ -204,7 +204,7 @@ function catalog_items_sql(array $f): array
               LEFT JOIN education_levels el ON el.education_level_id = i.education_level_id
              WHERE " . implode(' AND ', $where) . "
              GROUP BY i.item_id, i.item_code, i.name, i.item_type, i.reservation_mode,
-                      i.max_qty_per_request, i.tracks_stock, c.name, el.name";
+                      i.max_qty_per_request, i.tracks_stock, c.name, el.name, el.code";
     if ($having) {
         $sql .= ' HAVING ' . implode(' AND ', $having);
     }
@@ -282,7 +282,7 @@ function catalog_find_item(int $item_id): ?array
     $row = db_one(
         'SELECT i.item_id, i.item_code, i.name, i.description, i.item_type, i.reservation_mode, i.category_id,
                 i.max_qty_per_request, i.tracks_stock,
-                c.name AS category_name, el.name AS level_name
+                c.name AS category_name, el.name AS level_name, el.code AS level_code
            FROM items i
            JOIN categories c ON c.category_id = i.category_id
            LEFT JOIN education_levels el ON el.education_level_id = i.education_level_id
@@ -337,7 +337,8 @@ function catalog_find_variant(int $variant_id): ?array
 /**
  * Images for several items at once: item_id => list of ['url' => ..., 'alt' => ...].
  * Source 1: the item_images table (migration 001). If the table does not exist yet,
- * this quietly falls through. Source 2: a file named uploads/items/<item_code>.jpg|png|webp.
+ * this quietly falls through. Source 2: uploads/items/<item_code>.<ext>. Source 3: a
+ * bundled default image for the item's education level, or its rental type.
  * Only files that really exist under uploads/ are returned, so a missing file shows the placeholder.
  */
 function catalog_images_for(array $items): array
@@ -382,17 +383,32 @@ function catalog_images_for(array $items): array
         }
     }
 
+    $level_images = [
+        'primary' => 'uploads/items/uniform-primary.png',
+        'junior_high' => 'uploads/items/uniform-high-school.png',
+        'senior_high' => 'uploads/items/uniform-high-school.png',
+        'tertiary' => 'uploads/items/uniform-college.png',
+    ];
     foreach ($items as $item) {
         $id = (int) $item['item_id'];
-        if ($result[$id] || !preg_match('/^[A-Za-z0-9_-]+$/', (string) $item['item_code'])) {
+        if ($result[$id]) {
             continue;
         }
-        foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
-            $path = 'uploads/items/' . $item['item_code'] . '.' . $ext;
-            if (catalog_image_file_ok($path)) {
-                $result[$id][] = ['url' => url($path), 'alt' => (string) $item['name']];
-                break;
+        if (preg_match('/^[A-Za-z0-9_-]+$/', (string) $item['item_code'])) {
+            foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
+                $path = 'uploads/items/' . $item['item_code'] . '.' . $ext;
+                if (catalog_image_file_ok($path)) {
+                    $result[$id][] = ['url' => url($path), 'alt' => (string) $item['name']];
+                    continue 2;
+                }
             }
+        }
+
+        $path = ($item['item_type'] ?? '') === 'rental'
+            ? 'uploads/items/uniform-rental.png'
+            : ($level_images[(string) ($item['level_code'] ?? '')] ?? null);
+        if ($path !== null && catalog_image_file_ok($path)) {
+            $result[$id][] = ['url' => url($path), 'alt' => (string) $item['name']];
         }
     }
     return $result;

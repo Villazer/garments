@@ -2,18 +2,19 @@
    Mobile first, system fonts, no external resources. Everything is prefixed s5-
    so it cannot clash with the Session 1 design system; colours fall back to
    sensible values when a design-system variable is not defined. */
-.s5-page{--s5-accent:var(--color-primary,#7a1f2b);--s5-ok:#1d6b3a;--s5-warn:#8a5a00;--s5-bad:#a32020;--s5-info:#1f4f7a;
-  --s5-line:#d9d9de;--s5-soft:#f6f6f8;max-width:46rem;margin:0 auto;padding:1rem}
+.s5-page{--s5-accent:var(--color-primary,#9e1738);--s5-ok:#1d6b3a;--s5-warn:#8a5a00;--s5-bad:#a32020;--s5-info:#1f4f7a;
+  --s5-line:var(--color-border,#e5dfd9);--s5-soft:#f6f4f1;max-width:46rem;margin:0 auto;padding:1rem}
 .s5-page h1{font-size:1.5rem;margin:.2rem 0 .4rem}
 .s5-page h2{font-size:1.15rem;margin:1.4rem 0 .5rem}
 .s5-lead{color:#444;margin:0 0 1rem}
-.s5-card{background:#fff;border:1px solid var(--s5-line);border-radius:10px;padding:1rem;margin:0 0 1rem}
+.s5-card{background:#fff;border:1px solid var(--s5-line);border-radius:16px;padding:1.15rem;margin:0 0 1rem;box-shadow:0 3px 8px rgba(42,29,25,.04),0 12px 26px rgba(42,29,25,.05)}
 .s5-field{margin:0 0 .9rem}
 .s5-field label,.s5-label{display:block;font-weight:600;margin:0 0 .25rem}
 .s5-hint{font-size:.88rem;color:#555;margin:.2rem 0 0}
-.s5-input,.s5-select{width:100%;box-sizing:border-box;min-height:2.75rem;padding:.55rem .7rem;font:inherit;border:1px solid #8b8b94;border-radius:8px;background:#fff}
+.s5-input,.s5-select{width:100%;box-sizing:border-box;min-height:2.75rem;padding:.6rem .75rem;font:inherit;border:1px solid var(--color-border-strong,#b8afa7);border-radius:9px;background:#fff}
 .s5-input:focus,.s5-select:focus,.s5-btn:focus-visible,.s5-quicklinks a:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
-.s5-btn{display:inline-block;min-height:2.75rem;padding:.6rem 1.1rem;font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--s5-accent);background:var(--s5-accent);color:#fff;text-decoration:none;cursor:pointer;text-align:center}
+.s5-btn{display:inline-block;min-height:2.75rem;padding:.65rem 1.15rem;font:inherit;font-weight:600;border-radius:999px;border:1px solid var(--s5-accent);background:var(--s5-accent);color:#fff;text-decoration:none;cursor:pointer;text-align:center;transition:background-color .16s ease,transform .16s ease}
+.s5-btn:hover{background:var(--color-primary-dark,#681126);transform:translateY(-1px)}
 .s5-btn--ghost{background:#fff;color:var(--s5-accent)}
 .s5-btn--danger{background:var(--s5-bad);border-color:var(--s5-bad)}
 .s5-btn--block{display:block;width:100%}

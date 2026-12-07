@@ -72,7 +72,7 @@ return [
         'school'   => 'Western Mindanao State University',
         'address'  => 'Normal Road, Baliwasan, Zamboanga City',
         'hours'    => 'Monday to Friday, 8:00 AM to 5:00 PM',
-        'phone'    => '(062) 000-0000',
+        'phone'    => '(062) 991 1771',
         'email'    => 'wmsugarments@wmsu.edu.ph',
     ],
 ];

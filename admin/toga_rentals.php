@@ -27,7 +27,6 @@ $tab = static fn(string $status) => array_merge(array_diff_key($base, ['status' 
 $all_count = array_sum($counts);
 ?>
 <div class="s8-head">
-  <h1>Toga rentals</h1>
   <p class="s8-muted"><?= (int) $total ?> toga<?= $total === 1 ? '' : 's' ?> found. Issuing a toga is the claim step of a paid order; open a toga to approve, issue or return it.</p>
 </div>
 
