@@ -2,14 +2,18 @@
 /**
  * Public toga rental request. One active rental per student per academic period
  * is enforced inside a transaction (see tog_create_locked in includes/toga_lib.php).
+ * Updated for the shop interview: fee depends on the degree, graduate school
+ * deposit, due the day after graduation, late fine, alumni can apply.
  */
 require __DIR__ . '/includes/catalog_bootstrap.php';
 require_once __DIR__ . '/includes/public5_common.php';
 require_once __DIR__ . '/includes/toga_lib.php';
+require_once __DIR__ . '/includes/toga_rules.php';
 
 $period  = s5_current_period();
 $togas   = tog_catalog();
 $courses = tog_courses();
+$extras  = tog_item_extras(array_column($togas, 'item_id'));
 
 $variant_ids = [];
 foreach ($togas as $t) {
@@ -23,6 +27,10 @@ $errors = [];
 $form_error = null;
 $form_error_code = 0;
 $selected = (int) ($_POST['variant_id'] ?? ($_GET['variant'] ?? 0));
+$applicant = (string) ($_POST['applicant'] ?? 'student');
+if (!array_key_exists($applicant, tog_applicant_options())) {
+    $applicant = 'student';
+}
 
 if (is_post()) {
     csrf_require();
@@ -30,10 +38,15 @@ if (is_post()) {
     if (clean_str($_POST['website'] ?? '') !== '') {
         redirect('toga_request.php');
     }
-    [$clean, $errors] = tog_validate($_POST, $course_ids, $variant_ids);
+    $in = $_POST;
+    if ($applicant === 'alumnus' && clean_str($in['year_level'] ?? '') === '') {
+        $in['year_level'] = 'Alumni';   // alumni have no year level
+    }
+    [$clean, $errors] = tog_validate($in, $course_ids, $variant_ids);
     if (!$errors && $period !== null) {
         $res = tog_create_request($clean);
         if ($res['ok']) {
+            tog_note_applicant((int) $res['order_id'], $applicant);
             s5_grant_view($res['ref']);
             redirect('toga_confirmation.php', ['ref' => $res['ref']]);
         }
@@ -56,11 +69,13 @@ flash_show();
 ?>
 <main class="s5-page" id="main">
   <h1>Toga rental request</h1>
-  <p class="s5-lead">Request a graduation toga here. The Garment Shop reviews your request, then you pay at the cashier and claim the toga at the shop.</p>
+  <p class="s5-lead">Request a graduation toga here. The Garment Shop reviews your request, then you pay at the cashier and claim the toga at the shop. WMSU alumni can request one too.</p>
 
   <div class="s5-alert">
-    <h3>Rental terms are confirmed by the shop</h3>
-    <p>The deposit amount, final rental fee, rental period and any penalty rules are not set online. The Garment Shop confirms them with you. The price shown below is the listed fee only.</p>
+    <h3>Rental rules</h3>
+    <ul style="margin:.3rem 0 0 1.2rem;padding:0">
+      <?php foreach (tog_rules_summary() as $line): ?><li><?= e($line) ?></li><?php endforeach; ?>
+    </ul>
   </div>
 
 <?php if ($period === null): ?>
@@ -84,28 +99,40 @@ flash_show();
     <?= csrf_field() ?>
     <div class="s5-hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
-    <?php foreach ($togas as $t): ?>
+    <?php foreach ($togas as $t):
+        $x = $extras[(int) $t['item_id']] ?? ['deposit' => null, 'level' => null]; ?>
       <fieldset class="s5-sizes">
         <legend class="s5-label"><?= e($t['name']) ?> &ndash; choose a size</legend>
         <?php if (!empty($t['description'])): ?><p class="s5-hint"><?= e($t['description']) ?></p><?php endif; ?>
+        <?php if ($x['deposit'] !== null && $x['deposit'] > 0): ?>
+          <p class="s5-hint"><strong>Refundable deposit: <?= e(money($x['deposit'])) ?></strong>, returned when you give the toga back. The deposit is paid with the rental fee at the cashier.</p>
+        <?php endif; ?>
         <?php foreach ($t['sizes'] as $s):
             $out = ((int) $s['available'] <= 0);
             $vid = (int) $s['variant_id']; ?>
           <label class="s5-size<?= $out ? ' s5-size--out' : '' ?>">
             <input type="radio" name="variant_id" value="<?= $vid ?>" <?= $selected === $vid ? 'checked' : '' ?> <?= $out ? 'disabled' : '' ?>>
-            <span>Size <?= e($s['size_label']) ?> &ndash; <?= e(money($s['unit_price'])) ?></span>
+            <span>Size <?= e($s['size_label']) ?> &ndash; rental fee <?= e(money($s['unit_price'])) ?></span>
             <?= $out ? '<span class="s5-pill s5-pill--bad">Out of stock</span>' : stock_badge((int) $s['available'], (int) $s['low_stock_threshold']) ?>
           </label>
           <?php if ($out): ?>
             <p class="s5-hint" style="margin:-.3rem 0 .6rem"><a href="<?= e(url('waitlist.php', ['variant' => $vid])) ?>">Join the waitlist for size <?= e($s['size_label']) ?></a></p>
           <?php endif; ?>
         <?php endforeach; ?>
-        <?= field_error($errors, 'variant_id') ?>
       </fieldset>
     <?php endforeach; ?>
+    <?= field_error($errors, 'variant_id') ?>
 
     <div class="s5-card">
       <h2 style="margin-top:0">Student</h2>
+      <div class="s5-field">
+        <label for="applicant">Who is the toga for?</label>
+        <select class="s5-select" id="applicant" name="applicant">
+          <?php foreach (tog_applicant_options() as $k => $label): ?>
+            <option value="<?= e($k) ?>" <?= $applicant === $k ? 'selected' : '' ?>><?= e($label) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
       <div class="s5-field">
         <label for="student_no">Student number</label>
         <input class="s5-input" id="student_no" name="student_no" maxlength="30" required autocomplete="off" value="<?= tog_old('student_no') ?>">
@@ -117,7 +144,7 @@ flash_show();
         <?= field_error($errors, 'student_name') ?>
       </div>
       <div class="s5-field">
-        <label for="course_id">Course</label>
+        <label for="course_id">Course or degree</label>
         <select class="s5-select" id="course_id" name="course_id" required>
           <option value="">Choose a course</option>
           <?php foreach ($courses as $c): ?>
@@ -126,14 +153,14 @@ flash_show();
         </select>
         <?= field_error($errors, 'course_id') ?>
       </div>
-      <div class="s5-field">
+      <div class="s5-field" id="year_level_wrap"<?= $applicant === 'alumnus' ? ' hidden' : '' ?>>
         <label for="year_level">Year level</label>
-        <input class="s5-input" id="year_level" name="year_level" maxlength="20" required placeholder="e.g. 4th Year" value="<?= tog_old('year_level') ?>">
+        <input class="s5-input" id="year_level" name="year_level" maxlength="20" placeholder="e.g. 4th Year" value="<?= tog_old('year_level') ?>">
         <?= field_error($errors, 'year_level') ?>
       </div>
       <div class="s5-field">
         <span class="s5-label">Academic period</span>
-        <p style="margin:0"><b><?= e(s5_period_label($period)) ?></b></p>
+        <p style="margin:0"><b><?= $period ? e(s5_period_label($period)) : '&mdash;' ?></b></p>
         <p class="s5-hint">Set by the shop. Only one active toga rental is allowed per student in each academic period.</p>
       </div>
     </div>
@@ -169,12 +196,18 @@ flash_show();
     <div class="s5-field">
       <label style="font-weight:400">
         <input type="checkbox" name="agree" value="1" <?= !empty($_POST['agree']) ? 'checked' : '' ?>>
-        I understand the deposit, rental fee details and return rules will be confirmed by the Garment Shop.
+        I have read the rental rules above: the fee for my degree, the refundable deposit (graduate school), the return date and the late fine.
       </label>
       <?= field_error($errors, 'agree') ?>
     </div>
     <button class="s5-btn s5-btn--block" type="submit">Send toga request</button>
   </form>
+  <script>
+    (function () {
+      var a = document.getElementById('applicant'), w = document.getElementById('year_level_wrap');
+      if (a && w) { var s = function () { w.hidden = (a.value === 'alumnus'); }; a.addEventListener('change', s); s(); }
+    })();
+  </script>
 <?php endif; ?>
 
   <?= s5_quicklinks_html() ?>
