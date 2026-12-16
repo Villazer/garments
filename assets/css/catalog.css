@@ -6,13 +6,13 @@
 :root {
   --cat-ink: #1d2733;
   --cat-muted: #5a6776;
-  --cat-line: #d6dde5;
+  --cat-line: #dfe4eb;
   --cat-surface: #ffffff;
   --cat-tint: #f3f6f9;
   --cat-primary: #cc0001;
   --cat-primary-dark: #83000c;
   --cat-radius: 12px;
-  --cat-shadow: 0 10px 28px rgba(24, 34, 48, .08);
+  --cat-shadow: 0 3px 8px rgba(24, 34, 48, .04), 0 14px 32px rgba(24, 34, 48, .075);
 }
 
 .cat-page { max-width: 1152px; margin: 0 auto; padding: 1.5rem 1rem 4rem; color: var(--cat-ink); line-height: 1.6; }
@@ -98,8 +98,10 @@
 
 /* grid and cards */
 .cat-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
-.cat-card { display: flex; flex-direction: column; border: 1px solid var(--cat-line); border-radius: var(--cat-radius);
-  background: var(--cat-surface); overflow: hidden; min-width: 0; }
+.cat-card { display: flex; flex-direction: column; border: 1px solid var(--cat-line); border-radius: 16px;
+  background: var(--cat-surface); overflow: hidden; min-width: 0; box-shadow: var(--cat-shadow);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.cat-card:hover { transform: translateY(-3px); border-color: rgba(204,0,1,.32); box-shadow: 0 16px 34px rgba(24,34,48,.12); }
 .cat-card__media { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--cat-tint); }
 .cat-card__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
 .cat-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem;
@@ -143,6 +145,11 @@
 .cat-soldout { margin: 0 0 .5rem; color: #7a2a1d; }
 .cat-add { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
 .cat-add input[type="number"] { width: 4.5rem; padding: .5rem; font: inherit; border: 1px solid #a9b4c0; border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-card { transition: none; }
+  .cat-card:hover { transform: none; }
+}
 
 @media (min-width: 640px) {
   .cat-filters { grid-template-columns: repeat(2, 1fr); }

@@ -18,7 +18,7 @@ return [
 
     // true = show errors and allow setup_check.php / styleguide.php.
     // MUST be false on a live server.
-    'debug'       => true,
+    'debug'       => false,
 
     'session_name' => 'garments_sid',
 
