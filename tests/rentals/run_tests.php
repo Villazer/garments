@@ -38,10 +38,12 @@ function make_released(string $sku, string $student_no, string $or, int $due_off
     $oi = (int) db()->lastInsertId();
     db_run('INSERT INTO payments (order_id, or_no, amount_paid, deposit_amount, paid_at, verified_by) VALUES (?, ?, ?, ?, NOW(), 2)',
         [$oid, $or, 350 + $deposit, $deposit]);
-    $due = date('Y-m-d', strtotime(tret_today() . " $due_offset_days days"));
-    db_run("INSERT INTO rentals (order_item_id, student_id, academic_period_id, variant_id, status, released_at, due_date, deposit_amount)
-            VALUES (?, ?, 1, ?, 'released', NOW(), ?, ?)", [$oi, $stu, $v['variant_id'], $due, $deposit > 0 ? $deposit : null]);
+    db_run("INSERT INTO rentals (order_item_id, student_id, academic_period_id, variant_id, status, released_at, deposit_amount)
+            VALUES (?, ?, 1, ?, 'released', NOW(), ?)", [$oi, $stu, $v['variant_id'], $deposit > 0 ? $deposit : null]);
     $rid = (int) db()->lastInsertId();
+    // the insert trigger sets the due date from the graduation dates (NULL while unknown); tests set their own
+    $due = date('Y-m-d', strtotime(tret_today() . " $due_offset_days days"));
+    db_run('UPDATE rentals SET due_date = ? WHERE rental_id = ?', [$due, $rid]);
     db_run('UPDATE item_variants SET quantity_on_hand = quantity_on_hand - 1 WHERE variant_id = ?', [$v['variant_id']]);
     db_run("INSERT INTO inventory_movements (variant_id, movement_type, on_hand_delta, reserved_delta, order_id, user_id, reason)
             VALUES (?, 'rented_out', -1, 0, ?, 2, 'Claimed at counter (test)')", [$v['variant_id'], $oid]);
@@ -53,7 +55,7 @@ echo "late days and suggested fine\n";
 check('not late on the due date', tret_days_late('2026-12-18', '2026-12-18') === 0);
 check('3 days after the due date = 3', tret_days_late('2026-12-18', '2026-12-21') === 3);
 check('early return = 0', tret_days_late('2026-12-18', '2026-12-10') === 0);
-check('suggested fine = days x 100 (via tog_late_fine)', tret_suggest_fine('2026-12-18', '2026-12-21') === 300.0);
+check('suggested fine = days x 100 (shop\'s tog_late_fine returns an array; its amount is used)', tret_suggest_fine('2026-12-18', '2026-12-21') === 300.0);
 check('no due date = no fine', tret_suggest_fine(null, '2026-12-21') === 0.0);
 
 echo "good return\n";

@@ -89,3 +89,19 @@ Also add `require_manager_signoff` (bool) the same way if you want it editable t
 
 ## E. Migration
 Run `database/migrations/011_rentals_area_and_switches.sql` (phpMyAdmin > Import). It only inserts two settings and is safe to run twice.
+
+## F. Graduation dates per course (migration 012)
+1. Run `database/migrations/012_toga_graduation_dates_by_course.sql` AFTER 010 and 011 (phpMyAdmin > Import; safe to run twice).
+   **It changes behaviour:** a toga with no known graduation date now has NO due date ("to be confirmed") instead of the old guess of
+   "end of the academic period". Open rentals are re-computed when you import it, so any that relied on that guess lose their due date until
+   a graduation date is entered. The overdue job and late fines skip rentals with no due date.
+2. Open **Toga Rentals > Graduation dates by course** (`admin/toga_schedule.php`) and enter each department's date (a manager or admin can save;
+   clerks can only look). Courses without their own date use the "default date for the whole period".
+   The page and the rentals list both warn when open togas have no due date.
+3. No change is needed in `toga_lib.php`: the database triggers set the due date of every new rental from the student's course, and update it
+   when the student's course is filled in later. Your `toga_rules.php` is also unchanged (`tog_late_fine()` returning an array is handled).
+4. Public text. `tog_rules_summary()` in `includes/toga_rules.php` prints one period-wide return date, which is wrong when courses graduate on
+   different days. Replace the line `$due  = $grad ? ' (' . format_date(...) . ')' : '';` with `$due = '';` and the sentence
+   `'Return the toga on ' . $when . $due . '.',` with
+   `'Return the toga on ' . $when . ' of your course. The Garment Shop will tell you the date.',`
+5. Optional link: staff_nav.php was left alone, so reach the page from the "Graduation dates by course" link on the Toga Rentals screen.

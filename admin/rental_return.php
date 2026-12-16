@@ -67,7 +67,7 @@ require AUTH_ROOT . '/includes/staff_header.php';
     <dt>Order</dt><dd><a href="<?= e(url('admin/order_view.php', ['id' => (int) $r['order_id']])) ?>"><?= e($r['order_ref']) ?></a> · slip <?= e($r['order_no']) ?></dd>
     <dt>OR number(s)</dt><dd><?= $payments ? e(implode(', ', array_column($payments, 'or_no'))) : '—' ?></dd>
     <dt>Released</dt><dd><?= e(format_datetime($r['released_at'])) ?></dd>
-    <dt>Due date</dt><dd><?= e(format_date($r['due_date'])) ?></dd>
+    <dt>Due date</dt><dd><?= $r['due_date'] ? e(format_date($r['due_date'])) : 'To be confirmed (graduation date not set for this course)' ?></dd>
     <dt>Deposit</dt><dd><?= $has_deposit ? e(money($r['deposit_amount'])) . ' (refundable)' : 'None' ?></dd>
     <dt>Today</dt><dd><?= e(format_date($today)) ?></dd>
     <dt>Days late</dt><dd><?= $can_return ? (int) $days_late : (int) $r['late_days'] ?></dd>
@@ -84,6 +84,9 @@ require AUTH_ROOT . '/includes/staff_header.php';
     <?php if ($days_late > 0): ?>
       <strong><?= (int) $days_late ?> day<?= $days_late === 1 ? '' : 's' ?> late.</strong>
       Suggested late fine: <strong><?= e(money($suggested)) ?></strong> (<?= e(money(tret_late_fine_per_day())) ?> per day). You may change the amount.
+    <?php elseif (!$r['due_date']): ?>
+      <strong>No due date is set yet</strong> (the graduation date of this student's course has not been entered), so no late fine is suggested.
+      You can still record the return. A manager can set the date under Graduation dates.
     <?php else: ?>
       Returned on time. Late fine: <?= e(money(0)) ?>.
     <?php endif; ?>

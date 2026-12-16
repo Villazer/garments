@@ -3,6 +3,7 @@
 require __DIR__ . '/_init.php';
 $user = require_can('rentals.view');
 require_once AUTH_ROOT . '/includes/toga_returns.php';
+require_once AUTH_ROOT . '/includes/toga_schedule.php';
 
 $f = tret_read_filters($_GET);
 $total = tret_count($f);
@@ -10,6 +11,7 @@ $p = paginate($total, 20, $f['page']);
 $rows = tret_list($f, (int) $p['offset'], (int) $p['per_page']);
 $counts = tret_counts();
 $can_process = can('rentals.process');
+$undated = tret_undated_count();
 $base_q = tret_filter_query($f);
 $tab_url = static fn(string $tab) => url('admin/rentals.php', array_filter(
     ['tab' => $tab !== 'released' ? $tab : null, 'q' => $f['q'] !== '' ? $f['q'] : null, 'overdue' => $f['overdue'] ?: null],
@@ -27,6 +29,14 @@ require AUTH_ROOT . '/includes/staff_header.php';
   <p class="s6-muted"><?= (int) $total ?> rental<?= $total === 1 ? '' : 's' ?> found.
     Togas are due the day after graduation; the late fine is <?= e(money(tret_late_fine_per_day())) ?> per day.</p>
 </div>
+
+<?php if ($undated > 0): ?>
+  <p class="rn-box" role="status"><strong><?= (int) $undated ?> open toga rental<?= $undated === 1 ? ' has' : 's have' ?> no due date yet</strong>
+    because the graduation date of the student's course is not set.
+    <a href="<?= e(url('admin/toga_schedule.php')) ?>"><?= can('orders.override') ? 'Set the graduation dates' : 'See the graduation dates (a manager sets them)' ?></a>.</p>
+<?php else: ?>
+  <p class="rn-subtle"><a href="<?= e(url('admin/toga_schedule.php')) ?>">Graduation dates by course</a></p>
+<?php endif; ?>
 
 <nav class="s6-tabs" aria-label="Filter by status">
   <?php foreach (tret_tabs() as $key => $label): ?>
@@ -63,7 +73,7 @@ require AUTH_ROOT . '/includes/staff_header.php';
           <td data-label="Order"><a href="<?= e(url('admin/order_view.php', ['id' => (int) $r['order_id']])) ?>"><?= e($r['order_ref']) ?></a></td>
           <td data-label="Status"><span class="badge <?= e($badge) ?>"><?= e($label) ?></span>
             <?php if ($returned): ?><br><small class="s6-muted"><?= e(format_date($r['returned_at'])) ?> · <?= e(tret_conditions()[$r['condition_on_return']] ?? '') ?></small><?php endif; ?></td>
-          <td data-label="Due date"><?= e(format_date($r['due_date'])) ?></td>
+          <td data-label="Due date"><?= $r['due_date'] ? e(format_date($r['due_date'])) : '<span class="s6-muted">To be confirmed</span>' ?></td>
           <td data-label="Days late" class="s6-num"><?php
               if ($returned) { echo (int) $r['late_days']; }
               elseif ($late) { echo '<span class="s6-flag s6-flag-overdue">' . (int) $r['days_over'] . '</span>'; }

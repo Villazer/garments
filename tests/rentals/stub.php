@@ -31,8 +31,7 @@ function can(string $p, ?string $role = null): bool {
     $map = ['rentals.view' => $all, 'rentals.process' => $all, 'orders.view' => $all, 'orders.process' => $all, 'orders.override' => $mgr];
     return in_array($role, $map[$p] ?? [], true);
 }
-/** Stand-in for includes/toga_rules.php: late fine = days x 100. The real helper may differ. */
-function tog_late_fine($due, $returned) {
-    $d = new DateTimeImmutable(substr((string) $due, 0, 10)); $r = new DateTimeImmutable(substr((string) $returned, 0, 10));
-    return $r > $d ? $d->diff($r)->days * 100 : 0;
-}
+function money($x) { return '₱' . number_format((float) $x, 2); }
+function format_date($v, $f = 'M j, Y') { return $v ? date($f, strtotime($v)) : '—'; }
+/** The shop's real includes/toga_rules.php (copied here for testing): tog_late_fine() returns an array. */
+require __DIR__ . '/toga_rules_real_copy.php';

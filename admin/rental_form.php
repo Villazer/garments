@@ -45,12 +45,12 @@ $issued_by = db_value('SELECT full_name FROM users WHERE user_id = ?', [(int) $u
       <dt>Rental fee</dt><dd><?= e(money($fee)) ?></dd>
       <dt>Deposit (refundable)</dt><dd><?= $has_deposit ? e(money($r['deposit_amount'])) : 'None' ?></dd>
       <dt>Date released</dt><dd><?= $r['released_at'] ? e(format_date($r['released_at'], 'F j, Y')) : '&nbsp;' ?></dd>
-      <dt>Due date (return)</dt><dd><strong><?= $r['due_date'] ? e(format_date($r['due_date'], 'F j, Y')) : '&nbsp;' ?></strong></dd>
+      <dt>Due date (return)</dt><dd><strong><?= $r['due_date'] ? e(format_date($r['due_date'], 'F j, Y')) : 'To be announced by the shop' ?></strong></dd>
     </dl>
 
     <h2>Return rules</h2>
     <ol>
-      <li>The toga must be returned on the due date shown above (the day after graduation), at the Garment Shop, <?= e(config('shop.hours', '8:00 AM to 5:00 PM')) ?>.</li>
+      <li>The toga must be returned on the due date shown above (the day after graduation of your course; the shop announces the date if it is not printed yet), at the Garment Shop, <?= e(config('shop.hours', '8:00 AM to 5:00 PM')) ?>.</li>
       <li>The client must present the <strong>official receipt (OR)</strong> together with this form. The admin clerk checks the condition of the toga.</li>
       <li><strong>Late fine:</strong> <?= e(money($per_day)) ?> for every day the toga is returned after the due date.</li>
       <li><strong>Damage or loss:</strong> the amount is decided by the manager and is paid by the client. A damaged or lost toga is removed from the shop's stock.</li>

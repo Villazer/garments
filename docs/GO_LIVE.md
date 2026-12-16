@@ -37,7 +37,8 @@ DELETE FROM audit_logs WHERE entity_type IN ('orders','rentals','rate_limit');
 - [ ] Review the catalog in **Inventory > Items**: sample prices, sizes and names are placeholders. [PLACEHOLDER]
 - [ ] Count the real stock and enter it for every size with **Adjust stock > Correct a count** (each count is logged).
       The sample opening stock and the stock changes caused by the deleted sample orders are not real numbers.
-- [ ] Check the academic period (current school year/semester and graduation date) and the toga fees per degree. [PLACEHOLDER]
+- [ ] Check the academic period (current school year/semester) and the toga fees per degree. [PLACEHOLDER]
+- [ ] **Graduation dates:** each department/course graduates on its own day. Enter them under Toga Rentals > Graduation dates by course (manager or admin) as soon as the shop knows them. Until then togas have no due date and no late fine is counted.
 - [ ] Deposit amount for graduate school togas is still blank in the interview sheet. [PLACEHOLDER] Set it before graduate school togas are offered.
 - [ ] Lost-toga price: not answered by the shop; the manager decides it on the return screen. [PLACEHOLDER]
 
@@ -61,6 +62,7 @@ DELETE FROM audit_logs WHERE entity_type IN ('orders','rentals','rate_limit');
 ## 6. Last checks before opening
 - [ ] Place one real test order online, approve it, issue the slip, record a test payment, claim it, then remove it (or cancel it as manager).
 - [ ] Print an Order Slip and a Toga Rental Form and check them on paper.
+- [ ] Graduation dates: set a test date for one course and check that a test toga of that course shows the due date (graduation + 1 day); then remove the test date.
 - [ ] Toga rental: return a test toga on the Toga Rentals screen; confirm stock goes up by 1 (good) or stays (damaged).
 - [ ] View-only switch works: `admin/online_mode.php` unchecked shows the "please visit the shop" notice on reserve/toga/waitlist pages.
 - [ ] Decide whether `require_manager_signoff` should be 1 (the manager must sign before an order is claimed).

@@ -77,7 +77,6 @@ echo "render smoke test of admin/_order_extras.php\n";
 function asset($p) { return '/assets/' . $p; }
 function url($p, $q = []) { return '/' . $p . ($q ? '?' . http_build_query($q) : ''); }
 function csrf_field() { return '<input type="hidden" name="csrf_token" value="x">'; }
-function format_date($v, $f = 'M j, Y') { return $v ? date($f, strtotime($v)) : '—'; }
 $_SESSION = [];
 $order = db_one('SELECT * FROM orders WHERE order_id = ?', [$o9]); $id = $o9; $in_bin = false; $can_note = true; $user = ['user_id' => 2, 'role' => 'staff'];
 $rentals = db_all('SELECT r.* FROM rentals r JOIN order_items oi ON oi.order_item_id=r.order_item_id WHERE oi.order_id = ?', [(int) db_value("SELECT order_id FROM orders WHERE order_no='OS-2026-0007'")]);

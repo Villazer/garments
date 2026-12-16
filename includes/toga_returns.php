@@ -3,10 +3,10 @@
  * Toga Rentals staff area: library (prefix tret_).
  * Read helpers (list, count, one rental) and tret_return(), the return transaction.
  *
- * ASSUMPTIONS (migration 010 and includes/toga_rules.php were not visible when this was written):
- *   - rentals has late_days, late_fine_amount, damage_amount, damage_assessed_by, return_or_no
- *   - setting toga_late_fine_per_day (PHP 100) exists; helper tog_late_fine(due, returned) exists
- *   - if tog_late_fine() is missing or fails, days late x toga_late_fine_per_day is used instead
+ * Built on migration 010 (rentals.late_days, late_fine_amount, damage_amount, damage_assessed_by, return_or_no) and
+ * includes/toga_rules.php: tog_late_fine(due, returned) returns ['days','per_day','amount'] and the 'amount' is used.
+ * If it is missing or fails, days late x toga_late_fine_per_day is used instead.
+ * A rental whose due date is still NULL (graduation date not announced) is never late: 0 days, suggested fine 0.
  *
  * Stock rule kept from sp_return_rental: a good or needs-cleaning toga goes back into stock (+1 on hand,
  * 'returned' movement); a damaged or lost toga does NOT (it was already taken out of on_hand when it was
@@ -93,7 +93,7 @@ function tret_suggest_fine(?string $due, string $on): float
         try {
             $v = tog_late_fine(...$args);
             if (is_array($v)) {
-                $v = $v['fine'] ?? $v['amount'] ?? reset($v);
+                $v = $v['amount'] ?? $v['fine'] ?? reset($v);   // toga_rules.php returns ['days','per_day','amount']
             }
             if (is_numeric($v) && (float) $v >= 0) {
                 return round((float) $v, 2);
@@ -112,10 +112,19 @@ function tret_tabs(): array
     return ['reserved' => 'Reserved', 'released' => 'Released', 'overdue' => 'Overdue', 'returned' => 'Returned', 'all' => 'All'];
 }
 
-/** SQL for "past due and still out": flagged overdue, or released with a due date before today. */
+/**
+ * SQL for "past due and still out": a due date that is before today. A rental with no due date yet (graduation date
+ * not announced) is never late, and an 'overdue' flag whose date was later moved ahead no longer counts.
+ */
 function tret_late_sql(): string
 {
-    return "(r.status = 'overdue' OR (r.status = 'released' AND r.due_date IS NOT NULL AND r.due_date < CURDATE()))";
+    return "(r.status IN ('released','overdue') AND r.due_date IS NOT NULL AND r.due_date < CURDATE())";
+}
+
+/** Open rentals (reserved or out) whose due date is not known yet. */
+function tret_undated_count(): int
+{
+    return (int) db_value("SELECT COUNT(*) FROM rentals WHERE status IN ('reserved','released','overdue') AND due_date IS NULL");
 }
 
 function tret_read_filters(array $get): array
@@ -168,7 +177,7 @@ function tret_where(array $f): array
             $w[] = "r.status = 'reserved'";
             break;
         case 'released':
-            $w[] = "r.status = 'released' AND (r.due_date IS NULL OR r.due_date >= CURDATE())";
+            $w[] = "r.status IN ('released','overdue') AND (r.due_date IS NULL OR r.due_date >= CURDATE())";
             break;
         case 'overdue':
             $w[] = tret_late_sql();
@@ -217,7 +226,7 @@ function tret_counts(): array
     $row = db_one(
         "SELECT COUNT(*) AS all_n,
                 SUM(r.status = 'reserved') AS reserved_n,
-                SUM(r.status = 'released' AND (r.due_date IS NULL OR r.due_date >= CURDATE())) AS released_n,
+                SUM(r.status IN ('released','overdue') AND (r.due_date IS NULL OR r.due_date >= CURDATE())) AS released_n,
                 SUM($late) AS overdue_n,
                 SUM(r.status = 'returned') AS returned_n
            FROM rentals r"
@@ -241,6 +250,7 @@ function tret_status_info(array $r): array
     $map = [
         'reserved'  => ['Reserved', 'badge--approved'],
         'released'  => ['Released', 'badge--paid'],
+        'overdue'   => ['Released', 'badge--paid'],   // flagged earlier, but the due date was moved ahead
         'returned'  => ['Returned', 'badge--claimed'],
         'cancelled' => ['Cancelled', 'badge--cancelled'],
     ];
