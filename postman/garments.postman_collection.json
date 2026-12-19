@@ -1,0 +1,1069 @@
+{
+  "info": {
+    "_postman_id": "738fae43-94d6-4f69-84d4-8eac8a02c7ef",
+    "name": "WMSU Garment Shop - HTTP and API smoke tests",
+    "description": "HTTP smoke tests plus Postman CRUD workflows for inventory and safe reservation/order processing. Use a disposable local database; the tests create persistent audit and order history.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost/garments",
+      "type": "string"
+    },
+    {
+      "key": "staff_username",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "staff_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "csrf_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "category_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "item_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "variant_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_csrf_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "test_item_code",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "test_student_no",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Public pages",
+      "item": [
+        {
+          "name": "Home page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/index.php",
+            "description": "Checks that the public home page responds successfully."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns the home page', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type') || '').to.include('text/html');",
+                  "    pm.expect(pm.response.text()).to.include('Uniforms and togas');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Catalog",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/catalog.php",
+            "description": "Checks the public uniform and toga catalog."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns the catalog page', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type') || '').to.include('text/html');",
+                  "    pm.expect(pm.response.text()).to.include('Uniform and toga catalog');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Catalog filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/catalog.php?q=polo&avail=in&sort=name_asc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "catalog.php"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "polo"
+                },
+                {
+                  "key": "avail",
+                  "value": "in"
+                },
+                {
+                  "key": "sort",
+                  "value": "name_asc"
+                }
+              ]
+            },
+            "description": "Checks that public catalog search, availability, and sort query parameters are accepted."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns a catalog page for filtered results', function () {",
+                  "    pm.expect(pm.response.text()).to.include('Uniform and toga catalog');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order tracking page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/track.php",
+            "description": "Checks the guest order-tracking form without submitting customer information."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns the order tracking form', function () {",
+                  "    pm.expect(pm.response.text()).to.include('Track your order');",
+                  "    pm.expect(pm.response.text()).to.include('name=\"csrf_token\"');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication gate",
+      "item": [
+        {
+          "name": "Walk-in stock endpoint denies guest",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/walkin_api.php?do=stock",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "walkin_api.php"
+              ],
+              "query": [
+                {
+                  "key": "do",
+                  "value": "stock"
+                }
+              ]
+            },
+            "description": "Run with a clean Postman cookie jar before signing in. Verifies the JSON endpoint rejects guests."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401 for a guest', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Returns the JSON sign-in error', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json');",
+                  "    pm.expect(pm.response.json().error).to.eql('Please sign in again.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Staff-only JSON API",
+      "description": "Run after the guest authentication test. The complete CRUD collection requires a manager or admin account.",
+      "item": [
+        {
+          "name": "Sign in (runs first)",
+          "item": [
+            {
+              "name": "Get staff login form and CSRF token",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/admin/login.php",
+                "description": "Fetches the login form; Postman retains the session cookie and extracts its CSRF token."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                      "pm.test('Login form contains a CSRF token', function () {",
+                      "    var match = pm.response.text().match(/name=\"csrf_token\" value=\"([^\"]+)\"/);",
+                      "    pm.expect(match, 'CSRF hidden input').to.not.equal(null);",
+                      "    pm.collectionVariables.set('csrf_token', match[1]);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Sign in",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "csrf_token",
+                      "value": "{{csrf_token}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "username",
+                      "value": "{{staff_username}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "password",
+                      "value": "{{staff_password}}",
+                      "type": "text"
+                    }
+                  ]
+                },
+                "url": "{{base_url}}/admin/login.php",
+                "description": "Uses local environment credentials and the CSRF token captured by the previous request. Postman follows the successful redirect."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Sign-in reaches the staff area', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(pm.response.text()).to.include('Sign out');",
+                      "    pm.expect(pm.response.text()).to.not.include('Staff sign in');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Unknown API action returns 400",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/admin/walkin_api.php?do=not-a-real-action",
+                "description": "Checks the JSON endpoint's invalid-action response while signed in."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400 for an unknown action', function () { pm.response.to.have.status(400); });",
+                      "pm.test('Returns the JSON error', function () {",
+                      "    pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json');",
+                      "    pm.expect(pm.response.json().error).to.eql('Unknown request.');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Catalog CRUD",
+          "description": "Creates a throwaway item and size, reads them back, updates them, and checks live stock. Requires manager/admin permissions.",
+          "item": [
+            {
+              "name": "Get catalog reference data",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/admin/api/inventory.php?resource=lookups",
+                "description": "Fetches active categories and valid education/course reference IDs."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Reference data returned', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body.categories).to.be.an('array').that.is.not.empty;",
+                      "    pm.collectionVariables.set('category_id', String(body.categories[0].category_id));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create test item (POST)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var code = 'PM-' + Date.now().toString().slice(-9);",
+                      "pm.collectionVariables.set('test_item_code', code);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Item created with HTTP 201', function () {",
+                      "    pm.response.to.have.status(201);",
+                      "    var item = pm.response.json().item;",
+                      "    pm.expect(item.item_code).to.eql(pm.collectionVariables.get('test_item_code'));",
+                      "    pm.collectionVariables.set('item_id', String(item.item_id));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"item_code\": \"{{test_item_code}}\",\n  \"name\": \"Postman API Test {{test_item_code}}\",\n  \"description\": \"Temporary Postman CRUD test item\",\n  \"item_type\": \"ready_made\",\n  \"category_id\": {{category_id}},\n  \"education_level_id\": 0,\n  \"course_id\": 0,\n  \"reservation_mode\": \"approval\",\n  \"max_qty_per_request\": 3,\n  \"is_active\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/admin/api/inventory.php?resource=items",
+                "description": "Creates a temporary ready-made item for the CRUD sequence."
+              }
+            },
+            {
+              "name": "Read test item (GET)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Item can be read', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(pm.response.json().item.item_id.toString()).to.eql(pm.collectionVariables.get('item_id'));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Edit test item (PUT)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman API Updated {{test_item_code}}\",\n  \"description\": \"Updated by the Postman CRUD test\",\n  \"category_id\": {{category_id}},\n  \"education_level_id\": 0,\n  \"course_id\": 0,\n  \"reservation_mode\": \"approval\",\n  \"max_qty_per_request\": 3,\n  \"is_active\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Item updated with PUT', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(pm.response.json().item.name).to.include('Updated');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create test size (POST)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"item_id\": {{item_id}},\n  \"size_label\": \"Postman\",\n  \"sku\": \"\",\n  \"unit_price\": \"250.00\",\n  \"low_stock_threshold\": 0,\n  \"opening_qty\": 5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/admin/api/inventory.php?resource=variants",
+                "description": "Creates a test size with five opening units, recorded through the normal stock movement workflow."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Size created with HTTP 201', function () {",
+                      "    pm.response.to.have.status(201);",
+                      "    var variant = pm.response.json().variant;",
+                      "    pm.collectionVariables.set('variant_id', String(variant.variant_id));",
+                      "    pm.expect(Number(variant.quantity_on_hand)).to.eql(5);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Read test size (GET)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/admin/api/inventory.php?resource=variants&id={{variant_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Size can be read', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(pm.response.json().variant.variant_id.toString()).to.eql(pm.collectionVariables.get('variant_id'));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Edit test size (PATCH)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"unit_price\": \"251.75\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/admin/api/inventory.php?resource=variants&id={{variant_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Size updated with PATCH', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(pm.response.json().variant.unit_price.toString()).to.include('251.75');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Read stock for test size (GET)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/admin/walkin_api.php?do=stock&ids={{variant_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Stock endpoint returns the created size', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    var entry = pm.response.json().stock[pm.collectionVariables.get('variant_id')];",
+                      "    pm.expect(entry.available).to.eql(5);",
+                      "    pm.expect(entry.tracks).to.eql(1);",
+                      "    pm.expect(entry.price).to.include('251.75');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Reservation and order lifecycle",
+          "description": "Places a real test reservation against the temporary item, approves it, then cancels it through the audited order transition. The order and audit trail remain in the database.",
+          "item": [
+            {
+              "name": "Get reservation API CSRF token",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/orders.php"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Reservation API token available', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body.csrf_token).to.be.a('string').and.not.empty;",
+                      "    pm.collectionVariables.set('order_csrf_token', body.csrf_token);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Add test reservation (POST)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var now = Date.now();",
+                      "var year = new Date().getFullYear().toString();",
+                      "var tail = ('00000' + (now % 100000)).slice(-5);",
+                      "pm.collectionVariables.set('test_student_no', year + '-' + tail);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Reservation created with HTTP 201', function () {",
+                      "    pm.response.to.have.status(201);",
+                      "    var order = pm.response.json();",
+                      "    pm.expect(order.status).to.eql('requested');",
+                      "    pm.collectionVariables.set('order_id', String(order.order_id));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{order_csrf_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Postman Reservation Test\",\n  \"relationship\": \"self\",\n  \"student_name\": \"\",\n  \"student_no\": \"{{test_student_no}}\",\n  \"contact_no\": \"09171234567\",\n  \"email\": \"\",\n  \"education_level_id\": 0,\n  \"course_id\": 0,\n  \"year_level\": \"1st Year\",\n  \"address\": \"\",\n  \"notes\": \"Postman API CRUD test\",\n  \"lines\": [\n    { \"variant_id\": {{variant_id}}, \"quantity\": 1 }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/orders.php",
+                "description": "Creates an online reservation through the existing atomic reservation rules."
+              }
+            },
+            {
+              "name": "Read test order (GET)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Order can be read', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(pm.response.json().order.status).to.eql('requested');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Approve test order (PATCH)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"approved\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Order updated through a valid status transition', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(pm.response.json().order.status).to.eql('approved');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cancel test order (DELETE)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Postman test cleanup\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}",
+                "description": "DELETE follows the application's cancellation transition; it releases held stock but never hard-deletes the order or its history."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('DELETE cancels without hard-deleting', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body.cancelled).to.eql(true);",
+                      "    pm.expect(body.hard_deleted).to.eql(false);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verify cancellation (GET)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Cancelled order and history remain available', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(pm.response.json().order.status).to.eql('cancelled');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Safe cleanup and HTTP method checks",
+          "description": "Deactivates the test size, archives the test item, and verifies HEAD, OPTIONS, and unsupported order PUT behavior.",
+          "item": [
+            {
+              "name": "Deactivate test size (DELETE)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/admin/api/inventory.php?resource=variants&id={{variant_id}}",
+                "description": "Safely deactivates the size instead of permanently deleting a record that now has order and stock history."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Size deactivated', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(pm.response.json().active).to.eql(false);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Archive test item (DELETE)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}",
+                "description": "Archives the item so its inventory and audit history are retained."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Item archived', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(pm.response.json().archived).to.eql(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "HEAD item has no response body",
+              "request": {
+                "method": "HEAD",
+                "header": [],
+                "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HEAD returns the GET status without a body', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    pm.expect(pm.response.text()).to.eql('');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "OPTIONS inventory methods",
+              "request": {
+                "method": "OPTIONS",
+                "header": [],
+                "url": "{{base_url}}/admin/api/inventory.php?resource=items"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('OPTIONS reports supported methods', function () {",
+                      "    pm.response.to.have.status(204);",
+                      "    pm.expect(pm.response.headers.get('Allow')).to.include('GET');",
+                      "    pm.expect(pm.response.headers.get('Allow')).to.include('PATCH');",
+                      "    pm.expect(pm.response.headers.get('Allow')).to.include('DELETE');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "PUT order is rejected",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"requested\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}",
+                "description": "Orders cannot be replaced arbitrarily. Use PATCH for allowed status transitions."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('PUT is not allowed for orders', function () {",
+                      "    pm.response.to.have.status(405);",
+                      "    pm.expect(pm.response.headers.get('Allow')).to.include('PATCH');",
+                      "    pm.expect(pm.response.headers.get('Allow')).to.include('DELETE');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reservation POST without CSRF is rejected",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"lines\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{base_url}}/api/orders.php",
+                "description": "Confirms state-changing public requests require a valid session CSRF token; no reservation is created."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Missing CSRF token is rejected before processing', function () {",
+                      "    pm.response.to.have.status(403);",
+                      "    pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json');",
+                      "    pm.expect(pm.response.json().error).to.include('CSRF token is invalid');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

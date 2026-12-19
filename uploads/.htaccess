@@ -1,0 +1,8 @@
+# Images only, no scripts, no folder listing.
+Options -Indexes -ExecCGI
+<IfModule php_module>
+    php_flag engine off
+</IfModule>
+<FilesMatch "(?i)\.(php\d?|phtml|phar|phps|pl|py|cgi|asp|aspx|jsp|shtml|html?|svg|js)(\.|$)">
+    Require all denied
+</FilesMatch>

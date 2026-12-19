@@ -64,7 +64,7 @@ function s5_transaction(callable $fn, int $tries = 3)
 function s5_client_ip(): string
 {
     // REMOTE_ADDR only: forwarded headers can be forged by the guest.
-    return (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    return function_exists('client_ip') ? client_ip() : (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
 }
 
 /** Short, fixed-length key (fits audit_logs.entity_id VARCHAR(40)); hides raw values. */

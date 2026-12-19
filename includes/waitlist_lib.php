@@ -109,7 +109,7 @@ function wl_join(int $variant_id, array $c): array
         $email = $c['email'] !== '' ? $c['email'] : null;
         $existing = db_one(
             'SELECT waitlist_id FROM waitlist
-              WHERE variant_id = ? AND notified_at IS NULL
+              WHERE variant_id = ? AND notified_at IS NULL AND status = \'waiting\'
                 AND (contact_no = ? OR (? IS NOT NULL AND email = ?))
               ORDER BY waitlist_id LIMIT 1 FOR UPDATE',
             [$variant_id, $c['contact_no'], $email, $email]

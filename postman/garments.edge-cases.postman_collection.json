@@ -1,0 +1,2324 @@
+{
+  "info": {
+    "_postman_id": "5b7a2f64-0c1e-4f0e-9d0b-6f2f3c8a1d27",
+    "name": "WMSU Garment Shop - API edge cases",
+    "description": "Roles, error responses, a full order lifecycle and regression checks. Writes test items and orders: use a test database. Set staff_username/staff_password to a manager or admin, and counter_username/counter_password to an account with the staff role. Folder 1 alone changes nothing.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost/garments",
+      "type": "string"
+    },
+    {
+      "key": "staff_username",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "staff_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "counter_username",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "counter_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "csrf_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "category_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "item_code",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "item_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "variant_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "off_variant_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "student_no",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "today",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "burst",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Guest access is refused (changes nothing)",
+      "item": [
+        {
+          "name": "Inventory items, not signed in",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401 with a JSON error\", function () { pm.response.to.have.status(401); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create item, not signed in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401 with a JSON error\", function () { pm.response.to.have.status(401); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Orders list, not signed in",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/orders.php"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401 with a JSON error\", function () { pm.response.to.have.status(401); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "One order, not signed in",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/orders.php?id=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401 with a JSON error\", function () { pm.response.to.have.status(401); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve order, not signed in",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php?id=1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401 with a JSON error\", function () { pm.response.to.have.status(401); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel order, not signed in",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php?id=1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"should be refused\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401 with a JSON error\", function () { pm.response.to.have.status(401); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reservation without CSRF token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lines\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403 with a JSON error\", function () { pm.response.to.have.status(403); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reservation API refuses PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 405 with a JSON error\", function () { pm.response.to.have.status(405); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Staff orders API refuses POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 405 with a JSON error\", function () { pm.response.to.have.status(405); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Counter staff role",
+      "item": [
+        {
+          "name": "Login form (counter staff)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/login.php"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login form has a CSRF token\", function () { pm.response.to.have.status(200); var m = pm.response.text().match(/name=\"csrf_token\" value=\"([^\"]+)\"/); pm.expect(m).to.not.equal(null); pm.collectionVariables.set('csrf_token', m[1]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in (counter staff)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/admin/login.php",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "csrf_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{counter_username}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{counter_password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Signed in\", function () { pm.response.to.have.status(200); pm.expect(pm.response.text()).to.include('Sign out'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Session CSRF token (counter staff)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/orders.php"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Token returned\", function () { pm.response.to.have.status(200); pm.collectionVariables.set('csrf_token', pm.response.json().csrf_token); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Staff can read items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 with a list\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().items).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Staff can read orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/orders.php"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 with a list\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().orders).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Staff cannot create items",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403 with a JSON error\", function () { pm.response.to.have.status(403); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Staff cannot archive items",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items&id=1",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403 with a JSON error\", function () { pm.response.to.have.status(403); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out (counter staff)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/admin/logout.php",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "csrf_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Signed out\", function () { pm.response.to.have.status(200); pm.expect(pm.response.text()).to.include('Staff sign in'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Inventory errors and edits (manager)",
+      "item": [
+        {
+          "name": "Login form (manager)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/login.php"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login form has a CSRF token\", function () { pm.response.to.have.status(200); var m = pm.response.text().match(/name=\"csrf_token\" value=\"([^\"]+)\"/); pm.expect(m).to.not.equal(null); pm.collectionVariables.set('csrf_token', m[1]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in (manager)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/admin/login.php",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "csrf_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{staff_username}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{staff_password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Signed in\", function () { pm.response.to.have.status(200); pm.expect(pm.response.text()).to.include('Sign out'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Session CSRF token (manager)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/orders.php"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Token returned\", function () { pm.response.to.have.status(200); pm.collectionVariables.set('csrf_token', pm.response.json().csrf_token); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lookups",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=lookups"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Categories returned\", function () { pm.response.to.have.status(200); pm.collectionVariables.set('category_id', String(pm.response.json().categories[0].category_id)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown resource",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=zzz"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400 with a JSON error\", function () { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown item",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items&id=999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404 with a JSON error\", function () { pm.response.to.have.status(404); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown size",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants&id=999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404 with a JSON error\", function () { pm.response.to.have.status(404); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create item without CSRF token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403 with a JSON error\", function () { pm.response.to.have.status(403); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong content type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items",
+            "body": {
+              "mode": "raw",
+              "raw": "a=1"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 415 with a JSON error\", function () { pm.response.to.have.status(415); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed JSON",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items",
+            "body": {
+              "mode": "raw",
+              "raw": "{bad",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400 with a JSON error\", function () { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Empty item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422 with a JSON error\", function () { pm.response.to.have.status(422); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });",
+                  "pm.test(\"Names the bad fields\", function () { pm.expect(pm.response.json().fields).to.include.keys('name', 'item_code', 'category_id'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_code\": \"{{item_code}}\",\n  \"name\": \"Edge {{item_code}}\",\n  \"item_type\": \"ready_made\",\n  \"category_id\": {{category_id}},\n  \"reservation_mode\": \"auto\",\n  \"max_qty_per_request\": 50,\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('item_code', 'EG' + Date.now().toString().slice(-9));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); pm.collectionVariables.set('item_id', String(pm.response.json().item.item_id)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate item code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_code\": \"{{item_code}}\",\n  \"name\": \"Edge {{item_code}}\",\n  \"item_type\": \"ready_made\",\n  \"category_id\": {{category_id}},\n  \"reservation_mode\": \"auto\",\n  \"max_qty_per_request\": 50,\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422 with a JSON error\", function () { pm.response.to.have.status(422); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT with missing fields",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Only a name\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422 with a JSON error\", function () { pm.response.to.have.status(422); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH without an id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400 with a JSON error\", function () { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create size",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_id\": {{item_id}},\n  \"size_label\": \"M\",\n  \"unit_price\": \"100\",\n  \"low_stock_threshold\": 0,\n  \"opening_qty\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201 with opening stock\", function () { pm.response.to.have.status(201); var v = pm.response.json().variant; pm.expect(Number(v.quantity_on_hand)).to.eql(40); pm.collectionVariables.set('variant_id', String(v.variant_id)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate size",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_id\": {{item_id}},\n  \"size_label\": \"M\",\n  \"unit_price\": \"100\",\n  \"low_stock_threshold\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422 with a JSON error\", function () { pm.response.to.have.status(422); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative price",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants&id={{variant_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unit_price\": -5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422 with a JSON error\", function () { pm.response.to.have.status(422); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create second size",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_id\": {{item_id}},\n  \"size_label\": \"L\",\n  \"unit_price\": \"100\",\n  \"low_stock_threshold\": 0,\n  \"opening_qty\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); pm.collectionVariables.set('off_variant_id', String(pm.response.json().variant.variant_id)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivate second size",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants&id={{off_variant_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Size is off\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().active).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Reservation and order errors (manager)",
+      "item": [
+        {
+          "name": "No lines",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Edge Case Tester\",\n  \"student_no\": \"{{student_no}}\",\n  \"contact_no\": \"09170000001\",\n  \"year_level\": \"1st Year\",\n  \"lines\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('student_no', new Date().getFullYear() + '-' + ('00000' + (Date.now() % 100000)).slice(-5));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422 with a JSON error\", function () { pm.response.to.have.status(422); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quantity 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Edge Case Tester\",\n  \"student_no\": \"{{student_no}}\",\n  \"contact_no\": \"09170000001\",\n  \"year_level\": \"1st Year\",\n  \"lines\": [\n    {\n      \"variant_id\": {{variant_id}},\n      \"quantity\": 0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422 with a JSON error\", function () { pm.response.to.have.status(422); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quantity over 99",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Edge Case Tester\",\n  \"student_no\": \"{{student_no}}\",\n  \"contact_no\": \"09170000001\",\n  \"year_level\": \"1st Year\",\n  \"lines\": [\n    {\n      \"variant_id\": {{variant_id}},\n      \"quantity\": 100\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422 with a JSON error\", function () { pm.response.to.have.status(422); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Same size twice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Edge Case Tester\",\n  \"student_no\": \"{{student_no}}\",\n  \"contact_no\": \"09170000001\",\n  \"year_level\": \"1st Year\",\n  \"lines\": [\n    {\n      \"variant_id\": {{variant_id}},\n      \"quantity\": 1\n    },\n    {\n      \"variant_id\": {{variant_id}},\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422 with a JSON error\", function () { pm.response.to.have.status(422); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad customer details",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"\",\n  \"student_no\": \"abc\",\n  \"contact_no\": \"123\",\n  \"year_level\": \"\",\n  \"lines\": [\n    {\n      \"variant_id\": {{variant_id}},\n      \"quantity\": 1\n    }\n  ],\n  \"email\": \"nope\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422 with a JSON error\", function () { pm.response.to.have.status(422); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });",
+                  "pm.test(\"Names the bad fields\", function () { pm.expect(pm.response.json().fields).to.include.keys('full_name', 'contact_no', 'student_no', 'email', 'year_level'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown size",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Edge Case Tester\",\n  \"student_no\": \"{{student_no}}\",\n  \"contact_no\": \"09170000001\",\n  \"year_level\": \"1st Year\",\n  \"lines\": [\n    {\n      \"variant_id\": 999999,\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409 with a JSON error\", function () { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivated size",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Edge Case Tester\",\n  \"student_no\": \"{{student_no}}\",\n  \"contact_no\": \"09170000001\",\n  \"year_level\": \"1st Year\",\n  \"lines\": [\n    {\n      \"variant_id\": {{off_variant_id}},\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409 with a JSON error\", function () { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "More than in stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Edge Case Tester\",\n  \"student_no\": \"{{student_no}}\",\n  \"contact_no\": \"09170000001\",\n  \"year_level\": \"1st Year\",\n  \"lines\": [\n    {\n      \"variant_id\": {{variant_id}},\n      \"quantity\": 45\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409 with a JSON error\", function () { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place auto-approved reservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Edge Case Tester\",\n  \"student_no\": \"{{student_no}}\",\n  \"contact_no\": \"09170000001\",\n  \"year_level\": \"1st Year\",\n  \"lines\": [\n    {\n      \"variant_id\": {{variant_id}},\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201 and approved\", function () { pm.response.to.have.status(201); var o = pm.response.json(); pm.expect(o.status).to.eql('approved'); pm.expect(o.expires_at).to.be.a('string'); pm.collectionVariables.set('order_id', String(o.order_id)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stock is held",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants&id={{variant_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"One unit reserved\", function () { pm.response.to.have.status(200); pm.expect(Number(pm.response.json().variant.quantity_reserved)).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Size with reserved stock cannot be deactivated",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants&id={{variant_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409 with a JSON error\", function () { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/orders.php?id=999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404 with a JSON error\", function () { pm.response.to.have.status(404); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH unknown order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php?id=999999",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404 with a JSON error\", function () { pm.response.to.have.status(404); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH without an id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400 with a JSON error\", function () { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH without a status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422 with a JSON error\", function () { pm.response.to.have.status(422); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cannot skip to claimed",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"claimed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409 with a JSON error\", function () { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel needs a reason",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409 with a JSON error\", function () { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Issue slip",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"slip_issued\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Slip issued\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().order.status).to.eql('slip_issued'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment below the total",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"paid\",\n  \"or_no\": \"{{item_code}}\",\n  \"amount_paid\": \"50\",\n  \"paid_date\": \"{{today}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('today', new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409 with a JSON error\", function () { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record payment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"paid\",\n  \"or_no\": \"{{item_code}}\",\n  \"amount_paid\": \"100\",\n  \"paid_date\": \"{{today}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Paid\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().order.status).to.eql('paid'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Claim order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"claimed\",\n  \"received_by\": \"Edge Case Tester\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Claimed\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().order.status).to.eql('claimed'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Claim reduced the stock",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants&id={{variant_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"39 on hand, 0 reserved\", function () { pm.response.to.have.status(200); var v = pm.response.json().variant; pm.expect(Number(v.quantity_on_hand)).to.eql(39); pm.expect(Number(v.quantity_reserved)).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Claimed order cannot be cancelled",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"should be refused\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409 with a JSON error\", function () { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); pm.expect(pm.response.json().error).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Regression checks for fixed bugs",
+      "item": [
+        {
+          "name": "Huge page number, items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items&page=9223372036854775807"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Does not crash\", function () { pm.expect(pm.response.code).to.be.below(500); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Huge page number, orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/orders.php?page=9223372036854775807"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Does not crash\", function () { pm.expect(pm.response.code).to.be.below(500); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reactivate a size",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants&id={{off_variant_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Size is active again, or the request is refused\", function () { if (pm.response.code === 200) { pm.expect(Number(pm.response.json().variant.is_active)).to.eql(1); } else { pm.expect(pm.response.code).to.be.within(400, 499); } });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Text \"false\" for is_active",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": \"false\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Item is off, or the request is refused\", function () { if (pm.response.code === 200) { pm.expect(Number(pm.response.json().item.is_active)).to.eql(0); } else { pm.expect(pm.response.code).to.be.within(400, 499); } });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Turn the item back on",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Item is on\", function () { pm.response.to.have.status(200); pm.expect(Number(pm.response.json().item.is_active)).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 reservations in a row",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/orders.php",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Edge Case Tester\",\n  \"student_no\": \"{{student_no}}\",\n  \"contact_no\": \"09170000001\",\n  \"year_level\": \"1st Year\",\n  \"lines\": [\n    {\n      \"variant_id\": {{variant_id}},\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('burst')) { pm.collectionVariables.set('burst', '0'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var n = Number(pm.collectionVariables.get('burst')) + 1;",
+                  "if (pm.response.code === 201 && n < 11) { pm.collectionVariables.set('burst', String(n)); postman.setNextRequest('11 reservations in a row'); }",
+                  "else { pm.collectionVariables.set('burst', '0'); pm.test('Hourly limit (public_orders_per_ip_hour = 10) stops the 11th', function () { pm.response.to.have.status(429); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Cleanup",
+      "item": [
+        {
+          "name": "Archive test item",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Archived\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().archived).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out (manager)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/admin/logout.php",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "csrf_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Signed out\", function () { pm.response.to.have.status(200); pm.expect(pm.response.text()).to.include('Staff sign in'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,432 @@
+{
+  "info": {
+    "_postman_id": "c1d5a0c2-7a43-4c0b-8a7e-3f0f4b1f9a55",
+    "name": "WMSU Garment Shop - Send requests (signs in by itself)",
+    "description": "Edit the Body and press Send. Every request signs in first with staff_username and staff_password from the selected environment. These requests change the real data of the site in base_url.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Signs in by itself before every request, so you can press Send on anything here.",
+          "var base = pm.variables.get('base_url');",
+          "var user = pm.variables.get('staff_username');",
+          "var pass = pm.variables.get('staff_password');",
+          "function token(html) { var m = html.match(/name=\"csrf_token\" value=\"([^\"]+)\"/); return m ? m[1] : null; }",
+          "pm.collectionVariables.unset('signin_problem');",
+          "function stop(msg) { pm.collectionVariables.set('signin_problem', msg); throw new Error(msg); }",
+          "if (!user || !pass) { stop('Choose the \"Garment Shop - local\" environment (top right) and fill in staff_username and staff_password.'); }",
+          "pm.sendRequest(base + '/admin/login.php', function (err, page) {",
+          "    if (err) { stop('Cannot reach ' + base + '. Is Apache running in XAMPP?'); }",
+          "    var html = page.text(), t = token(html);",
+          "    if (html.indexOf('id=\"password\"') === -1) { pm.collectionVariables.set('csrf_token', t); return; }   // already signed in",
+          "    pm.sendRequest({",
+          "        url: base + '/admin/login.php', method: 'POST',",
+          "        header: { 'Content-Type': 'application/x-www-form-urlencoded' },",
+          "        body: { mode: 'urlencoded', urlencoded: [{ key: 'csrf_token', value: t }, { key: 'username', value: user }, { key: 'password', value: pass }] }",
+          "    }, function (err2, home) {",
+          "        var h = err2 ? '' : home.text();",
+          "        if (!h || h.indexOf('id=\"password\"') !== -1) { stop('Sign-in failed. Check staff_username and staff_password in the environment. Five wrong tries lock the account for 10 minutes.'); }",
+          "        pm.collectionVariables.set('csrf_token', token(h));",
+          "    });",
+          "});"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "var ok = pm.response.code < 400, b = null;",
+          "try { b = pm.response.json(); } catch (e) {}",
+          "var signin = pm.collectionVariables.get('signin_problem');",
+          "if (signin && pm.response.code === 401) { pm.test(signin, function () { pm.expect.fail('not signed in'); }); }",
+          "else pm.test(ok ? 'It worked (HTTP ' + pm.response.code + ')' : 'The API said no: ' + (b ? b.error + (b.fields ? ' ' + JSON.stringify(b.fields) : '') + (b.problems ? ' ' + JSON.stringify(b.problems) : '') : pm.response.code), function () { pm.expect(ok).to.eql(true); });",
+          "// Remember the newest record, so the next requests use it",
+          "if (ok && b && pm.request.method === 'POST') {",
+          "    if (b.item) { pm.collectionVariables.set('item_id', String(b.item.item_id)); }",
+          "    if (b.variant) { pm.collectionVariables.set('variant_id', String(b.variant.variant_id)); }",
+          "    if (b.order_id) { pm.collectionVariables.set('order_id', String(b.order_id)); }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "csrf_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "item_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "variant_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Items",
+      "item": [
+        {
+          "name": "GET all items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items"
+          }
+        },
+        {
+          "name": "GET categories, levels and courses (for their ids)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=lookups"
+          }
+        },
+        {
+          "name": "POST add a new item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_code\": \"NEW-ITEM-01\",\n  \"name\": \"My new item\",\n  \"description\": \"Type a description here\",\n  \"item_type\": \"ready_made\",\n  \"category_id\": 1,\n  \"education_level_id\": 0,\n  \"course_id\": 0,\n  \"reservation_mode\": \"approval\",\n  \"max_qty_per_request\": 3,\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items",
+            "description": "item_code must be new each time. item_type: ready_made, made_to_order, alteration or rental. reservation_mode: auto, approval or none. category_id: see the lookups request."
+          }
+        },
+        {
+          "name": "GET one item",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}",
+            "description": "Uses the item you added last. Replace {{item_id}} with a number to choose another."
+          }
+        },
+        {
+          "name": "PUT replace all item details",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My item, new name\",\n  \"description\": \"Type a description here\",\n  \"category_id\": 1,\n  \"education_level_id\": 0,\n  \"course_id\": 0,\n  \"reservation_mode\": \"approval\",\n  \"max_qty_per_request\": 3,\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}"
+          }
+        },
+        {
+          "name": "PATCH change one item detail",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My item, changed again\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}"
+          }
+        },
+        {
+          "name": "HEAD check an item exists",
+          "request": {
+            "method": "HEAD",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}"
+          }
+        },
+        {
+          "name": "OPTIONS list allowed methods",
+          "request": {
+            "method": "OPTIONS",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sizes and stock",
+      "item": [
+        {
+          "name": "POST add a size",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_id\": {{item_id}},\n  \"size_label\": \"M\",\n  \"sku\": \"\",\n  \"unit_price\": \"250.00\",\n  \"low_stock_threshold\": 5,\n  \"opening_qty\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants",
+            "description": "Customers can only reserve an item once it has a size."
+          }
+        },
+        {
+          "name": "GET sizes of an item",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants&item_id={{item_id}}"
+          }
+        },
+        {
+          "name": "PATCH change a price",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unit_price\": \"275.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants&id={{variant_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "POST place a reservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Juan Dela Cruz\",\n  \"student_no\": \"2026-00001\",\n  \"contact_no\": \"09171234567\",\n  \"year_level\": \"1st Year\",\n  \"lines\": [\n    { \"variant_id\": {{variant_id}}, \"quantity\": 1 }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/orders.php"
+          }
+        },
+        {
+          "name": "GET all orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/orders.php"
+          }
+        },
+        {
+          "name": "GET one order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}"
+          }
+        },
+        {
+          "name": "PATCH approve an order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}"
+          }
+        },
+        {
+          "name": "DELETE cancel an order",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Type the reason here\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/admin/api/orders.php?id={{order_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Remove",
+      "item": [
+        {
+          "name": "DELETE turn off a size",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/admin/api/inventory.php?resource=variants&id={{variant_id}}",
+            "description": "Turns the size off. PATCH it with {\"is_active\": true} to bring it back."
+          }
+        },
+        {
+          "name": "DELETE archive an item",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/admin/api/inventory.php?resource=items&id={{item_id}}",
+            "description": "Hides the item. PATCH it with {\"is_active\": true} to bring it back."
+          }
+        }
+      ]
+    }
+  ]
+}

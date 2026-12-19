@@ -47,7 +47,7 @@ function inv_items_filters(array $get): array
         'q'        => inv_substr(inv_clean($get['q'] ?? ''), 60),
         'category' => (int) ($get['category'] ?? 0),
         'status'   => in_array($status, ['active', 'archived', 'all'], true) ? $status : 'active',
-        'page'     => max(1, (int) ($get['page'] ?? 1)),
+        'page'     => min(1000000, max(1, (int) ($get['page'] ?? 1))),
     ];
 }
 

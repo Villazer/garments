@@ -54,7 +54,7 @@ require CATALOG_HEADER;
 echo s5_asset_tags(true);
 flash_show();
 ?>
-<main class="s5-page" id="main">
+<div class="s5-page">
   <h1>Toga rental request</h1>
   <p class="s5-lead">Request a graduation toga here. The Garment Shop reviews your request, then you pay at the cashier and claim the toga at the shop.</p>
 
@@ -178,5 +178,5 @@ flash_show();
 <?php endif; ?>
 
   <?= s5_quicklinks_html() ?>
-</main>
+</div>
 <?php require CATALOG_FOOTER;

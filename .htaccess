@@ -1,0 +1,16 @@
+# Web access rules. Needs AllowOverride All (the XAMPP default).
+Options -Indexes
+
+# Hidden files and folders, such as .git, and Windows short names that reach them (GIT~1)
+RedirectMatch 403 "(?i)/\.(?!well-known/)"
+RedirectMatch 403 "~[0-9]"
+
+# Archives, dumps, notes and scripts that must never be downloaded
+<FilesMatch "(?i)\.(sql|zip|rar|7z|gz|tgz|tar|md|txt|log|bak|old|orig|swp|tmp|ini|cnf|conf|bat|cmd|sh|ps1|phps)$">
+    Require all denied
+</FilesMatch>
+
+# Developer-only pages
+<FilesMatch "(?i)^(setup_check|styleguide)\.php$">
+    Require all denied
+</FilesMatch>

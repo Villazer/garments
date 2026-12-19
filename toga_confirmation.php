@@ -24,7 +24,7 @@ require CATALOG_HEADER;
 echo s5_asset_tags(true);
 flash_show();
 ?>
-<main class="s5-page" id="main">
+<div class="s5-page">
   <h1>Your toga request was received</h1>
 
   <div class="s5-card">
@@ -63,5 +63,5 @@ flash_show();
     <a class="s5-btn s5-btn--ghost" href="<?= e(url('catalog.php')) ?>">Back to catalog</a>
   </p>
   <?= s5_quicklinks_html() ?>
-</main>
+</div>
 <?php require CATALOG_FOOTER;

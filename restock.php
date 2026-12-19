@@ -28,7 +28,7 @@ function rs_render_row(array $r, int $focus, bool $show_status): void
     </span>
   </li>
 <?php } ?>
-<main class="s5-page" id="main">
+<div class="s5-page">
   <h1>Restock schedule</h1>
   <p class="s5-lead">Items the Garment Shop expects to receive soon.</p>
   <div class="s5-alert s5-alert--warning">
@@ -56,5 +56,5 @@ function rs_render_row(array $r, int $focus, bool $show_status): void
 <?php endif; ?>
 
   <?= s5_quicklinks_html() ?>
-</main>
+</div>
 <?php require CATALOG_FOOTER;

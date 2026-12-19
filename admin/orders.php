@@ -5,7 +5,7 @@ $user = require_can('orders.view');
 require_once AUTH_ROOT . '/includes/orders.php';
 
 $f = ord_read_filters($_GET);
-$page = max(1, (int) ($_GET['page'] ?? 1));
+$page = min(1000000, max(1, (int) ($_GET['page'] ?? 1)));
 $total = ord_count($f);
 $p = paginate($total, ord_page_size(), $page);
 $rows = ord_list($f, (int) $p['offset'], (int) $p['per_page']);

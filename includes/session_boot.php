@@ -25,6 +25,7 @@ function auth_session_start(): void
 
     ini_set('session.use_strict_mode', '1');   // refuse session ids the server did not create
     ini_set('session.use_only_cookies', '1');  // never accept ids from the URL
+    ini_set('session.gc_maxlifetime', '7200'); // Session 10: do not clean up sessions before the idle timeout
 
     if (function_exists('config')) {
         session_name((string)config('session_name', 'garments_sid'));

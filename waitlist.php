@@ -56,7 +56,7 @@ require CATALOG_HEADER;
 echo s5_asset_tags(true);
 flash_show();
 ?>
-<main class="s5-page" id="main">
+<div class="s5-page">
 <?php if ($view === 'done'): $d = $_SESSION['s5_wl_done']; unset($_SESSION['s5_wl_done']); ?>
   <h1>You are on the waitlist</h1>
   <div class="s5-alert s5-alert--success">
@@ -150,5 +150,5 @@ flash_show();
 <?php endif; ?>
 
   <?= s5_quicklinks_html() ?>
-</main>
+</div>
 <?php require CATALOG_FOOTER;

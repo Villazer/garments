@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/includes/catalog_bootstrap.php';
 require_once __DIR__ . '/includes/reserve_lib.php';
+require_once __DIR__ . '/includes/public5_common.php';
 res_session_start();
 
 // ---- guard: list must exist and pass the rules --------------------------------------
@@ -33,29 +34,17 @@ if (is_post()) {
     // honeypot
     if (trim((string)($_POST['website'] ?? '')) !== '') { redirect('catalog.php'); }
 
-    $f = fn($k, $max = 255) => mb_substr(clean_str($_POST[$k] ?? ''), 0, $max);
-    $in = [
-        'full_name' => $f('full_name', 120), 'relationship' => $f('relationship', 10),
-        'student_name' => $f('student_name', 120), 'student_no' => $f('student_no', 30),
-        'contact_no' => $f('contact_no', 20), 'email' => $f('email', 120),
-        'education_level_id' => (int)($_POST['education_level_id'] ?? 0), 'course_id' => (int)($_POST['course_id'] ?? 0),
-        'year_level' => $f('year_level', 20), 'address' => $f('address', 255), 'notes' => $f('notes', 500),
-    ];
-
-    if (mb_strlen($in['full_name']) < 2) { $errors['full_name'] = 'Please enter your full name.'; }
-    if (!isset($rels[$in['relationship']])) { $in['relationship'] = 'self'; }
-    if ($in['student_no'] === '') { $errors['student_no'] = 'Please enter the student ID or LRN.'; }
-    elseif (($m = validate_student_no($in['student_no'])) !== null) { $errors['student_no'] = $m; }
-    if ($in['contact_no'] === '') { $errors['contact_no'] = 'Please enter a mobile number.'; }
-    elseif (($m = validate_ph_mobile($in['contact_no'])) !== null) { $errors['contact_no'] = $m; }
-    else { $in['contact_no'] = normalize_ph_mobile($in['contact_no']); }
-    if ($in['email'] !== '' && ($m = validate_email($in['email'])) !== null) { $errors['email'] = $m; }
-    if ($in['year_level'] === '') { $errors['year_level'] = 'Please enter the year or grade level (for example "3rd Year" or "Grade 5").'; }
-    if ($in['education_level_id'] && !in_array($in['education_level_id'], array_map('intval', array_column($levels, 'education_level_id')), true)) { $in['education_level_id'] = 0; }
-    if ($in['course_id'] && !in_array($in['course_id'], array_map('intval', array_column($courses, 'course_id')), true)) { $in['course_id'] = 0; }
+    [$in, $errors] = res_validate_customer($_POST);
 
     if (!$errors) {
-        $res = res_submit(res_list(), $in);
+        $ip_key = s5_rate_key('ip', s5_client_ip());
+        $ip_max = (int)get_setting('public_orders_per_ip_hour', 10);   // 0 = no limit
+        if ($ip_max > 0 && s5_rate_count('reserve_submit', $ip_key, 60) >= $ip_max) {
+            $res = ['ok' => false, 'problems' => [], 'error' => 'Too many requests were sent from this device. Please try again later or visit the Garment Shop.'];
+        } else {
+            $res = res_submit(res_list(), $in);
+            if (!empty($res['ok'])) { s5_rate_hit('reserve_submit', $ip_key); }
+        }
         if ($res['ok']) {
             res_empty();
             res_grant_view($res['ref']);
@@ -82,7 +71,7 @@ require CATALOG_HEADER;
 echo catalog_asset_tags();
 echo '<link rel="stylesheet" href="' . e(asset('css/reserve.css')) . '">';
 ?>
-<main class="rv-wrap rv-two-col">
+<div class="rv-wrap rv-two-col">
   <section>
     <h1>Your details</h1>
     <p class="rv-muted">No account needed. We use these details for your order slip and to find your request later.</p>
@@ -159,6 +148,6 @@ echo '<link rel="stylesheet" href="' . e(asset('css/reserve.css')) . '">';
         ? 'Staff will review this request first. Your items are held once it is approved.'
         : 'Your items are reserved as soon as you submit.' ?></p>
   </aside>
-</main>
+</div>
 <script src="<?= e(asset('js/reserve.js')) ?>"></script>
 <?php require CATALOG_FOOTER;

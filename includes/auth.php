@@ -22,6 +22,14 @@
 
 const AUTH_ROLES = ['staff', 'manager', 'admin'];
 
+// Session 10: passwords that are refused because they are the first thing anyone tries
+// (includes the sample password printed in the old README).
+const AUTH_COMMON_PASSWORDS = [
+    'password', 'password1', 'password123', 'passw0rd', '12345678', '123456789', '1234567890', 'qwertyuiop',
+    'qwerty123', 'abc12345', 'iloveyou', 'admin123', 'admin1234', 'administrator', 'letmein123', 'welcome123',
+    'changeme', 'changeme#2026', 'garments', 'garments123', 'garmentshop', 'wmsu1234', 'wmsu2026', 'wmsugarments',
+];
+
 // Used so an unknown username costs the same time as a wrong password.
 const AUTH_DUMMY_HASH = '$2y$10$9eTYHDk3ekD7aPPMW6Gru.lgRm9XyrqO2NykStJLXsmQNCZUakEem';
 
@@ -103,7 +111,7 @@ function auth_ip(): string
 {
     // REMOTE_ADDR only. X-Forwarded-For is client-controlled and would let an
     // attacker dodge the lockout by changing a header.
-    return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+    return function_exists('client_ip') ? substr(client_ip(), 0, 45) : substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
 }
 
 /** Wipe the login and rotate the session id (flash can be set afterwards). */
@@ -198,7 +206,7 @@ function auth_safe_next($next): ?string
     if (!is_string($next)) {
         return null;
     }
-    $ok = preg_match('#^admin/(?!login\.php|logout\.php)[A-Za-z0-9_]+\.php(\?[A-Za-z0-9_=&%.\-]*)?$#', $next);
+    $ok = preg_match('#^admin/(?!login\.php|logout\.php)[A-Za-z0-9_]+\.php(\?[A-Za-z0-9_=&%.\-]*)?$#D', $next);
     return $ok ? $next : null;
 }
 
@@ -392,6 +400,12 @@ function auth_validate_new_password(string $password, string $username = ''): ?s
     }
     if (trim($password) === '') {
         return 'Password cannot be only spaces.';
+    }
+    if (in_array(strtolower($password), AUTH_COMMON_PASSWORDS, true) || preg_match('/^(.)\1+$/su', $password)) {
+        return 'That password is too easy to guess. Choose something longer and less common.';
+    }
+    if (ctype_digit($password) && strlen($password) < 12) {
+        return 'A password made only of digits must be at least 12 digits long. Mix in letters.';
     }
     if ($username !== '' && strtolower($password) === strtolower($username)) {
         return 'Password cannot be the same as the username.';

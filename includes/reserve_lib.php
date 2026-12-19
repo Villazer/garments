@@ -139,7 +139,7 @@ function res_evaluate(array $list, array $rows): array
                 'available' => $avail, 'tracks_stock' => (int)$r['tracks_stock'],
                 'line_cents' => res_cents($r['unit_price']) * (int)$qty,
             ]);
-            $cap = max(1, (int)$r['max_qty_per_request']);
+            $cap = max(1, min((int)$r['max_qty_per_request'], max(1, min(50, (int)get_setting('max_qty_per_request_limit', 50)))));
 
             if ($r['item_type'] === 'rental') {
                 $line['error'] = 'Togas are not reserved here. Please request them on the Toga Rental page.';
@@ -256,6 +256,60 @@ function res_generate_ref(): string
     throw new RuntimeException('Could not generate a reference number.');
 }
 
+/** @return array{0: array, 1: array} Clean customer input and validation errors for checkout. */
+function res_validate_customer(array $post): array
+{
+    $f = static fn(string $key, int $max = 255): string => mb_substr(clean_str($post[$key] ?? ''), 0, $max);
+    $customer = [
+        'full_name' => $f('full_name', 120),
+        'relationship' => $f('relationship', 10),
+        'student_name' => $f('student_name', 120),
+        'student_no' => $f('student_no', 30),
+        'contact_no' => $f('contact_no', 20),
+        'email' => $f('email', 120),
+        'education_level_id' => (int) ($post['education_level_id'] ?? 0),
+        'course_id' => (int) ($post['course_id'] ?? 0),
+        'year_level' => $f('year_level', 20),
+        'address' => $f('address', 255),
+        'notes' => $f('notes', 500),
+    ];
+    $errors = [];
+
+    if (mb_strlen($customer['full_name']) < 2) {
+        $errors['full_name'] = 'Please enter your full name.';
+    }
+    if (!in_array($customer['relationship'], ['self', 'parent', 'guardian', 'other'], true)) {
+        $customer['relationship'] = 'self';
+    }
+    if ($customer['student_no'] === '') {
+        $errors['student_no'] = 'Please enter the student ID or LRN.';
+    } elseif (($message = validate_student_no($customer['student_no'])) !== null) {
+        $errors['student_no'] = $message;
+    }
+    if ($customer['contact_no'] === '') {
+        $errors['contact_no'] = 'Please enter a mobile number.';
+    } elseif (($message = validate_ph_mobile($customer['contact_no'])) !== null) {
+        $errors['contact_no'] = $message;
+    } else {
+        $customer['contact_no'] = normalize_ph_mobile($customer['contact_no']);
+    }
+    if ($customer['email'] !== '' && ($message = validate_email($customer['email'])) !== null) {
+        $errors['email'] = $message;
+    }
+    if ($customer['year_level'] === '') {
+        $errors['year_level'] = 'Please enter the year or grade level (for example "3rd Year" or "Grade 5").';
+    }
+    if ($customer['education_level_id'] > 0
+        && !res_q('SELECT 1 FROM education_levels WHERE education_level_id = ?', [$customer['education_level_id']])->fetchColumn()) {
+        $customer['education_level_id'] = 0;
+    }
+    if ($customer['course_id'] > 0
+        && !res_q('SELECT 1 FROM courses WHERE course_id = ? AND is_active = 1', [$customer['course_id']])->fetchColumn()) {
+        $customer['course_id'] = 0;
+    }
+    return [$customer, $errors];
+}
+
 /**
  * Create the order atomically.
  * $c = full_name, relationship, student_no, student_name, contact_no (normalized), email,
@@ -320,7 +374,7 @@ function res_submit_once(PDO $pdo, array $list, array $c): array
                   [$c['contact_no'], $c['full_name']])->fetchColumn();
     if ($cust) {
         $customer_id = (int)$cust;
-        res_q("UPDATE customers SET email = COALESCE(NULLIF(?, ''), email), address = COALESCE(NULLIF(?, ''), address), relationship = ? WHERE customer_id = ?",
+        res_q("UPDATE customers SET email = COALESCE(email, NULLIF(?, '')), address = COALESCE(address, NULLIF(?, '')), relationship = ? WHERE customer_id = ?",
               [$c['email'], $c['address'], $c['relationship'], $customer_id]);
     } else {
         res_q('INSERT INTO customers (full_name, contact_no, email, address, relationship) VALUES (?,?,?,?,?)',
@@ -463,6 +517,11 @@ function res_gate(string $raw_ref, string $self_path): array
     $error = null;
     $v = $_SESSION['res_verify'] ?? ['n' => 0, 'until' => 0];
     $locked = ((int)$v['until'] > time());
+    require_once __DIR__ . '/public5_common.php';
+    $gate_ip  = s5_rate_key('ip', s5_client_ip());
+    $gate_ref = s5_rate_key('ref', $ref);
+    // Session 10: also limit by IP and by reference, so clearing cookies does not reset the counter.
+    if (!$locked && s5_rate_blocked('gate_failed', [$gate_ip => 10, $gate_ref => 20], 15)) { $locked = true; }
 
     if (is_post() && !$locked) {
         csrf_require();
@@ -475,6 +534,8 @@ function res_gate(string $raw_ref, string $self_path): array
         $v['n'] = (int)$v['n'] + 1;
         if ($v['n'] >= 5) { $v = ['n' => 0, 'until' => time() + 600]; $locked = true; }
         $_SESSION['res_verify'] = $v;
+        s5_rate_hit('gate_failed', $gate_ip);
+        s5_rate_hit('gate_failed', $gate_ref);
         $error = 'The reference number and contact details did not match.';
     }
     if ($locked) { $error = 'Too many attempts. Please wait a few minutes and try again.'; }
@@ -483,7 +544,7 @@ function res_gate(string $raw_ref, string $self_path): array
     require CATALOG_HEADER;
     echo '<link rel="stylesheet" href="' . e(asset('css/reserve.css')) . '">';
     ?>
-    <main class="rv-wrap rv-narrow">
+    <div class="rv-wrap rv-narrow">
       <h1>Open your reservation</h1>
       <p class="rv-muted">Enter the contact number or email you used when you reserved, so we know it is you.</p>
       <?php if ($error): ?><div class="rv-alert rv-alert-error" role="alert"><?= e($error) ?></div><?php endif; ?>
@@ -495,7 +556,7 @@ function res_gate(string $raw_ref, string $self_path): array
         <input id="rv-contact" name="contact" type="text" autocomplete="off" required <?= $locked ? 'disabled' : '' ?>>
         <button class="rv-btn rv-btn-primary" type="submit" <?= $locked ? 'disabled' : '' ?>>Continue</button>
       </form>
-    </main>
+    </div>
     <script src="<?= e(asset('js/reserve.js')) ?>"></script>
     <?php
     require CATALOG_FOOTER;

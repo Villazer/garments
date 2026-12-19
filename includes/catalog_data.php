@@ -289,6 +289,10 @@ function catalog_find_item(int $item_id): ?array
           WHERE i.item_id = :id AND i.is_active = 1 AND c.is_active = 1',
         [':id' => $item_id]
     );
+    if ($row) {
+        // The page must not offer more than Settings > maximum quantity allows.
+        $row['max_qty_per_request'] = min((int) $row['max_qty_per_request'], function_exists('shop_qty_limit') ? shop_qty_limit() : 50);
+    }
     return $row ?: null;
 }
 

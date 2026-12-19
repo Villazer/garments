@@ -49,7 +49,7 @@ require CATALOG_HEADER;
 echo s5_asset_tags(true);
 flash_show();
 ?>
-<main class="s5-page" id="main">
+<div class="s5-page">
   <h1>Track your order</h1>
 
 <?php if ($order === null): ?>
@@ -172,5 +172,5 @@ flash_show();
 <?php endif; ?>
 
   <?= s5_quicklinks_html() ?>
-</main>
+</div>
 <?php require CATALOG_FOOTER;

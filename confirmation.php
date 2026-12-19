@@ -12,7 +12,7 @@ $page_title = 'Reservation received'; $nav_active = 'catalog';
 require CATALOG_HEADER;
 echo '<link rel="stylesheet" href="' . e(asset('css/reserve.css')) . '">';
 ?>
-<main class="rv-wrap rv-narrow">
+<div class="rv-wrap rv-narrow">
   <h1>Reservation received</h1>
 
   <div class="rv-card rv-ref">
@@ -58,5 +58,5 @@ echo '<link rel="stylesheet" href="' . e(asset('css/reserve.css')) . '">';
     <a class="rv-btn" href="<?= e(url('slip.php', ['ref' => $order['order_ref']])) ?>">View order slip</a>
     <a class="rv-btn" href="<?= e(url('catalog.php')) ?>">Back to catalog</a>
   </div>
-</main>
+</div>
 <?php require CATALOG_FOOTER;

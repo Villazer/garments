@@ -277,6 +277,9 @@ function ord_reserve_stock(array $order, ?int $user_id): void
     foreach ($need as $vid => $qty) {
         $v = ord_lock_variant($vid);
         $avail = (int) $v['quantity_on_hand'] - (int) $v['quantity_reserved'];
+        if ((int) ord_value('SELECT i.is_active FROM items i JOIN item_variants v ON v.item_id = i.item_id WHERE v.variant_id = ?', [$vid]) !== 1) {
+            throw new DomainException(ord_line_name($lines, $vid) . ' has been archived, so this order cannot be approved. Restore the item first or decline the order.');
+        }
         if (!$v['is_active'] || $avail < $qty) {
             throw new DomainException(
                 'Not enough stock for ' . ord_line_name($lines, $vid) . ': ' . max(0, $avail) . ' available, ' . $qty . ' needed. Nothing was reserved.'
